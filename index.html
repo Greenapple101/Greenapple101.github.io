@@ -67,7 +67,6 @@
       <span>© <span id="year">2026</span> <span data-site="owner">Greenapple101</span></span>
       <span class="footer-right">
         <span class="footer-note" data-site="footer">收藏是给未来的自己留的线索。</span>
-        <button class="text-btn" id="clearToken" type="button" hidden>退出添加模式</button>
       </span>
     </div>
   </footer>
@@ -92,20 +91,6 @@
       <div class="field">
         <label for="descInput">描述 <span>可选</span></label>
         <textarea id="descInput" rows="2" maxlength="160" placeholder="一句话备注"></textarea>
-      </div>
-
-      <div class="field" id="tokenField" hidden>
-        <label for="tokenInput">GitHub 令牌</label>
-        <input id="tokenInput" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <p class="hint">只需要第一次填写。令牌只保存在这个浏览器里，不会上传到网站。</p>
-        <details class="help">
-          <summary>怎么获取令牌？</summary>
-          <ol>
-            <li>用账号 <code>Greenapple101</code> 登录 GitHub，打开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">新建 Fine-grained personal access token</a>。</li>
-            <li>Repository access 选 <code>Only select repositories</code>，只勾 <code>Greenapple101.github.io</code>。</li>
-            <li>Repository permissions → <strong>Contents</strong> 设为 <code>Read and write</code>，然后生成并复制令牌。</li>
-          </ol>
-        </details>
       </div>
 
       <p class="error" id="formError" role="alert" hidden></p>

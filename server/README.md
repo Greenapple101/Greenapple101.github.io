@@ -1,0 +1,58 @@
+# 拾藏 · 小后端（Netlify Functions）
+
+首页的**添加、编辑、删除、搜索**都通过这个很小的 API 完成。它负责保管 GitHub 写入令牌，浏览器里**不出现任何令牌或登录**。
+
+- 线上地址：<https://shicang-links.netlify.app>
+- 健康检查：<https://shicang-links.netlify.app/api/health>
+- Netlify 项目：`shicang-links`（团队 Greenapple101’s team）
+
+## 接口
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/links` | 读取全部网址 |
+| POST | `/api/links` | 新增：`{ "url": "...", "title": "可选", "description": "可选" }` |
+| PUT | `/api/links` | 编辑：`{ "id": "...", "url": "...", "title": "...", "description": "..." }` |
+| DELETE | `/api/links?id=...` | 删除 |
+| GET | `/api/health` | 健康检查（不返回任何密钥） |
+
+`netlify.toml` 把 `/api/*` 重写到 `/.netlify/functions/*`。写操作会直接提交到仓库的 `data/links.json`（GitHub Contents API），因此有版本记录，也能随时回滚。`data/links.json` 同时作为 GitHub Pages 上的静态备份：API 暂时不可用时首页仍能显示最近一次同步的内容。
+
+## 文件
+
+```
+server/
+├── netlify.toml
+├── package.json
+├── public/index.html           站点根路径的提示页（不是网站首页）
+└── netlify/functions/
+    ├── links.js                网址增删改查
+    └── health.js               健康检查
+```
+
+## 环境变量
+
+在 Netlify 项目 → Site configuration → Environment variables 里配置：
+
+| 变量 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `GITHUB_TOKEN` | 是 | — | 只需这个仓库 Contents 读写权限的 GitHub 令牌；只在服务端使用，已设为 production secret |
+| `ALLOWED_ORIGINS` | 否 | `https://greenapple101.github.io` | 允许跨域写的前端来源，多个用逗号分隔 |
+| `GITHUB_OWNER` / `GITHUB_REPO` / `GITHUB_BRANCH` / `GITHUB_PATH` | 否 | `Greenapple101` / `Greenapple101.github.io` / `main` / `data/links.json` | 数据所在仓库与文件 |
+| `MAX_LINKS` | 否 | `500` | 最多允许的网址数量 |
+| `RATE_LIMIT_PER_MINUTE` | 否 | `30` | 每个 IP 每分钟写操作上限（单实例内存计数） |
+
+命令行设置示例（已配置好，一般不用再动）：
+
+```powershell
+cd shicang-site/server
+netlify env:set GITHUB_TOKEN <你的令牌> --secret --context production --force
+netlify deploy --prod
+```
+
+## 重要说明
+
+- **公开增删改**：按需求，首页不需要登录即可添加/编辑/删除。任何知道站点地址的人都可以修改列表；请把它当作“公开共享的收藏夹”，不要当作受保护后台。API 有来源校验、字段长度、最多 500 条、每 IP 每分钟 30 次写操作等基础限制，但不能阻止恶意访客删除内容（Git 历史可回滚）。如果以后想限制，可以加访问口令。
+- **登录保护**：新建 Netlify 站点默认开启 Team login protection（`sso_login: true`），会让 API 返回 401 Login Redirect。本项目已通过 Netlify API 将其关闭；如果以后重建站点，需要在 Netlify 后台关闭访问保护，或执行 `PATCH /api/v1/sites/{siteId}` 传入 `{"sso_login":false,"sso_login_context":"all"}`。
+- **令牌安全**：`GITHUB_TOKEN` 只存在于 Netlify 的服务端环境变量中；API 不会返回令牌，日志也不会记录请求头。
+- 若更换或撤销 GitHub 令牌：在 Netlify 更新 `GITHUB_TOKEN` 后重新部署即可；前端不需要改。

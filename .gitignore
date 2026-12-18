@@ -1,0 +1,7 @@
+﻿# local tooling / platform state
+.vercel/
+.netlify/
+node_modules/
+.vercel-tools/
+.netlify-tools/
+.vercel-home/

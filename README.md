@@ -1,49 +1,57 @@
 # 拾藏 · 网址收藏
 
-一个很简洁的公开网址收藏页：只收网址，打开就能看；站长可以直接在首页点“添加网址”。
+一个很简洁的公开网址收藏页：只收网址，打开就能看；**添加、编辑、删除、搜索都在首页直接完成，不需要任何账号或令牌**。
 
-- 线上地址：<https://greenapple101.github.io/>
-- 托管方式：GitHub Pages（免费、自动 HTTPS，不需要电脑一直开着）
-- 数据文件：`data/links.json`（公开）；页面文字在 `data/site.json`
+- 线上首页：<https://greenapple101.github.io/>（GitHub Pages，静态前端）
+- 小后端：<https://shicang-links.netlify.app>（Netlify Functions，负责保管写入权限）
+- 数据文件：仓库里的 `data/links.json`（每次修改都会自动提交到 GitHub，有版本记录）
+- 健康检查：<https://shicang-links.netlify.app/api/health>
 
-> 当前版本根据需求做了精简：只保留网址，移除了图片、管理页、标签和装饰性内容。旧版仍可在仓库的 Git 历史里找到。
-
----
-
-## 一、怎么添加网址
-
-1. 打开首页 <https://greenapple101.github.io/>，点右上角 **“添加网址”**。
-2. 填网址（必填）、名称和描述（可选），点“添加”。
-3. **第一次**会要求填一个 GitHub 令牌（以后这个浏览器会记住）：
-   - 用账号 `Greenapple101` 打开 <https://github.com/settings/personal-access-tokens/new>
-   - Token name 随便填，比如 `shicang-add-link`，选个有效期
-   - Repository access → **Only select repositories** → 只勾 `Greenapple101.github.io`
-   - Repository permissions → **Contents** 设为 `Read and write`（Metadata 会自动只读）
-   - 生成后复制 `github_pat_…` 开头的令牌，粘贴到首页弹窗里
-4. 保存后通常 **30–60 秒**全站生效（页面会先立刻显示，稍等一下别人也能看到）。
-
-关于令牌：
-
-- 只保存在当前浏览器的 `localStorage`，不会写进网站或仓库；请求只发往 `api.github.com`。
-- 建议用 fine-grained 令牌、只给这一个仓库的 Contents 读写权限，并设置有效期。
-- 在浏览器里保存过令牌时，每条网址右侧会出现“删除”按钮（鼠标移上去可见，手机上直接显示）；页脚也会出现“退出添加模式”用来清除本机令牌。
-- 公共电脑用完请点“退出添加模式”。令牌泄露时，立刻到 GitHub 撤销并重新生成。
-- 网站是公开的，**不要收藏不想公开的网址**（包括带私人参数的链接）。
-
-### 普通访客
-
-任何人都能打开首页浏览和搜索网址。没有填写令牌的访客看不到删除按钮；点击“添加网址”也会被要求先填令牌，所以只有持有令牌的人能修改内容。
-
-### 常见问题
-
-- **提示“连不上 GitHub”**：检查网络或广告拦截插件；如果这台设备的 `hosts` 把 `api.github.com` 指向了 `127.0.0.1`（某些本地代理/开发环境会这样做），浏览器会拦截该请求。换用手机流量或其他设备访问首页再添加即可，网站浏览本身不受影响。
-- **提示“令牌权限不够 / 找不到仓库”**：确认令牌属于 `Greenapple101`，且只授权了 `Greenapple101.github.io` 的 Contents 读写。
-- **提示“内容刚刚被更新过”**：在别的设备上同时改过，刷新页面后重试即可。
-- **想改顺序**：数组顺序就是展示顺序，编辑 `data/links.json` 即可；新加的网址会放在最前面。
+> 浏览器只跟 `shicang-links.netlify.app` 通信；**GitHub 令牌只存在服务端环境变量中**，不会出现在网页、浏览器或代码仓库里。
 
 ---
 
-## 二、手动修改（可选）
+## 一、怎么用
+
+打开首页 <https://greenapple101.github.io/>：
+
+- **查看**：点任意网址在新窗口打开
+- **搜索**：右上角搜索框，匹配名称、描述和网址
+- **添加**：点右上角“添加网址”，填网址（必填）、名称和描述（可选），点“添加”
+- **编辑**：鼠标移到某一行（手机直接看右侧），点“编辑”，改完保存
+- **删除**：点同一行的“删除”，确认后移除
+
+保存后**立即生效**（数据先写到后端，所有人刷新页面就能看到）。修改也会同时成为 GitHub 仓库的一次提交。
+
+### 说明
+
+- 这是**公开增删改**：按需求没有登录/口令，任何拿到网址的人都能修改列表。适合“自己和朋友共用的小收藏夹”；请**不要把它当作受保护的后台**，也不要放怕被改的内容。
+- 服务端有基础防护：只允许 `https://greenapple101.github.io` 来源修改（以及本地预览的 localhost）、仅接受 http/https 网址、标题最多 80 字、描述最多 200 字、最多 500 条、每个 IP 每分钟最多 30 次写操作（单实例内存计数，仅降低误操作/骚扰）。
+- 如果误删或需要回滚：到仓库的提交历史里把 `data/links.json` 恢复即可。
+- 如果你以后想限制只有自己或朋友能改，可以再加一个简单的“编辑口令”。
+
+---
+
+## 二、它是怎么工作的
+
+```
+浏览器（极简首页，GitHub Pages）
+        │  只调用 Netlify API，不带任何密钥
+        ▼
+Netlify Functions（server/ 目录）
+  GET/POST/PUT/DELETE /api/links
+        │  服务端持有 GITHUB_TOKEN（Netlify 环境变量，不公开）
+        ▼
+GitHub 仓库 data/links.json（每次增删改一次提交）
+```
+
+- 首页首次加载时通过 `GET /api/links` 读最新列表；如果 Netlify 暂时不可用，会自动回退到 GitHub Pages 上的静态副本 `data/links.json`（只读显示）。
+- 写入统一走 Netlify Functions，保证令牌不离开服务器；并发修改冲突时服务端会自动重读重试（最多 3 次）。
+- 网络可达性：`*.netlify.app` 在本网络下 DNS 正常、直连很快；此前试过的 `*.vercel.app` 在当前网络被 DNS 污染，已弃用。
+
+---
+
+## 三、手动修改（可选）
 
 ### `data/links.json`
 
@@ -59,9 +67,9 @@
 ]
 ```
 
-- `title` 必填；`url` 必须是 `http://` 或 `https://` 开头；`description` 可留空。
-- `id` 用于删除时定位，建议唯一；`date` 只是记录，不显示。
-- 顺序即首页展示顺序。
+- `title` 必填；`url` 必须是 `http://` 或 `https://` 开头；`description` 可留空；`id` 建议唯一；`date` 只是记录，不显示。
+- 数组顺序就是首页展示顺序；首页新加的会排在最前。
+- 可以通过 GitHub 网页或本地修改后推送；首页读取的是后端的最新数据，所以推送后刷新即可看到。
 
 ### `data/site.json`
 
@@ -77,41 +85,57 @@
 
 `title` 是页头品牌名，`heading` 是首页大标题，`description` 是标题下那句话，`footer` 在页脚，`owner` 是署名。
 
-仓库名、分支等配置在 `assets/js/app.js` 顶部的 `CONFIG` 里（公开信息，没有密钥）。
+---
+
+## 四、项目结构
+
+```
+shicang-site/
+├── index.html                 极简首页（列表 + 搜索 + 添加/编辑/删除弹窗）
+├── 404.html
+├── data/
+│   ├── links.json             网址数据（静态副本 + 后端数据源）
+│   └── site.json              页面文字
+├── assets/
+│   ├── css/style.css          全部样式（自动跟随系统深浅色）
+│   ├── js/app.js              列表、搜索、调用 Netlify API
+│   └── favicon.svg
+├── server/                    小后端（Netlify Functions，部署到 shicang-links.netlify.app）
+│   ├── netlify.toml
+│   ├── package.json
+│   ├── public/index.html
+│   ├── netlify/functions/links.js
+│   ├── netlify/functions/health.js
+│   └── README.md              后端接口、环境变量、重新部署说明
+├── README.md
+├── .gitignore
+└── .nojekyll / robots.txt
+```
+
+- 前端 API 地址写在 `assets/js/app.js` 顶部的 `API_BASE`（当前为 `https://shicang-links.netlify.app/api`）；也可以用 `window.SHICANG_API_BASE` 覆盖（本地开发用）。
+- 后端部署信息、环境变量和重新部署命令见 [server/README.md](server/README.md)。
 
 ---
 
-## 三、本地预览
+## 五、本地预览
 
-页面用 `fetch()` 读取 JSON，不能直接双击 `index.html`，需要起一个本地静态服务器：
+页面用 `fetch()` 读取数据，不能直接双击 `index.html`，需要起一个本地静态服务器：
 
 ```powershell
 cd shicang-site
 python -m http.server 8080
 ```
 
-打开 <http://localhost:8080/>。本地预览时点“添加网址”同样会写入真实仓库。
+打开 <http://localhost:8080/>。本地预览时点“添加网址”同样会调用线上的 Netlify API 并写入真实仓库。
+
+> 只在本地想试后端：在 `server` 目录运行 `netlify dev`；前端用 `window.SHICANG_API_BASE` 指向本地地址即可。
 
 ---
 
-## 四、部署与文件结构
+## 六、部署与维护
 
-```
-├── index.html              首页（列表 + 搜索 + 添加/删除）
-├── 404.html
-├── data/
-│   ├── links.json          网址列表
-│   └── site.json           页面文字
-├── assets/
-│   ├── css/style.css       全部样式（自动跟随系统深浅色）
-│   ├── js/app.js           列表、搜索、添加/删除、GitHub API
-│   └── favicon.svg
-├── README.md
-└── .nojekyll / robots.txt
-```
-
-- 仓库：`Greenapple101/Greenapple101.github.io`（公开）
-- 发布：`main` 分支根目录，GitHub Pages（已强制 HTTPS）；每次推送到 `main` 会自动重新构建。
-- 样式只有一份 `style.css`，跟随系统浅色/深色；没有图片、字体文件或第三方脚本，加载很快。
-- 免费额度：GitHub Pages 对公开仓库免费；个人网址收藏的体积和流量几乎不可能碰到限制（建议仓库 <1 GB、月流量 <100 GB）。
-- 国内部分网络访问 `github.io` 可能较慢或不稳定；网站是纯静态的，以后想绑自定义域名或换 Cloudflare Pages 都很容易。
+- **前端**：仓库 `Greenapple101/Greenapple101.github.io`，`main` 分支根目录由 GitHub Pages 发布，已强制 HTTPS。推送到 `main` 自动重新构建（通常 1 分钟内）。
+- **后端**：Netlify 项目 `shicang-links`（团队 Greenapple101’s team），发布地址 <https://shicang-links.netlify.app>。在 `server` 目录执行 `netlify deploy --prod` 重新部署。`GITHUB_TOKEN` 已设为 production secret（只存在 Netlify 服务端）。
+- **健康检查**：打开 <https://shicang-links.netlify.app/api/health>，应返回 `"ok":true`、`"configured":true`。
+- 配额：GitHub Pages 免费；Netlify Functions 免费额度对个人收藏站足够。站点很轻（没有图片、字体或第三方脚本）。
+- 当前是公开可写，请留意这一点；如需访问口令或更严格的保护，可以再加。

@@ -1,21 +1,19 @@
 /* ==========================================================================
    拾藏 · 网址收藏
-   - Reads data/links.json and data/site.json for display.
-   - The "添加网址" form commits directly to data/links.json through the
-     GitHub Contents API, using a token that stays in this browser only.
+   - Reads/writes links through the tiny Vercel API (API_BASE).
+   - No token or account is handled in the browser.
+   - If the API is temporarily unreachable, the list falls back to the
+     read-only data/links.json copy on GitHub Pages.
    ========================================================================== */
 
 (() => {
   'use strict';
 
   const CONFIG = {
-    owner: 'Greenapple101',
-    repo: 'Greenapple101.github.io',
-    branch: 'main',
     siteFile: 'data/site.json',
     linksFile: 'data/links.json'
   };
-  const TOKEN_KEY = 'shicang:gh-token';
+  const API_BASE = (window.SHICANG_API_BASE || 'https://shicang-links.netlify.app/api').replace(/\/+$/, '');
   const DEFAULT_SITE = {
     title: '拾藏',
     heading: '网址收藏',
@@ -28,7 +26,7 @@
     site: { ...DEFAULT_SITE },
     links: [],
     q: '',
-    token: '',
+    editingId: null,
     busy: false,
     pendingDelete: null,
     toastTimer: null
@@ -44,17 +42,15 @@
     empty: $('empty'),
     loadError: $('loadError'),
     retryBtn: $('retryBtn'),
-    clearToken: $('clearToken'),
     addDialog: $('addDialog'),
     addForm: $('addForm'),
+    dialogTitle: $('dialogTitle'),
     closeDialog: $('closeDialog'),
     cancelDialog: $('cancelDialog'),
     saveBtn: $('saveBtn'),
     urlInput: $('urlInput'),
     titleInput: $('titleInput'),
     descInput: $('descInput'),
-    tokenField: $('tokenField'),
-    tokenInput: $('tokenInput'),
     formError: $('formError'),
     confirmDialog: $('confirmDialog'),
     confirmText: $('confirmText'),
@@ -101,11 +97,6 @@
     }
   }
 
-  function todayISO() {
-    const now = new Date();
-    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  }
-
   function openDialog(dialog) {
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
@@ -121,10 +112,10 @@
     ui.toast.classList.toggle('error', !!isError);
     ui.toast.classList.add('show');
     window.clearTimeout(state.toastTimer);
-    state.toastTimer = window.setTimeout(() => ui.toast.classList.remove('show'), isError ? 4400 : 2800);
+    state.toastTimer = window.setTimeout(() => ui.toast.classList.remove('show'), isError ? 4200 : 2600);
   }
 
-  /* ---------- local data ---------- */
+  /* ---------- local data & rendering ---------- */
 
   function normalizeSite(raw) {
     const source = raw && typeof raw === 'object' ? raw : {};
@@ -173,8 +164,6 @@
     ui.year.textContent = String(new Date().getFullYear());
   }
 
-  /* ---------- rendering the list ---------- */
-
   function filteredLinks() {
     const q = state.q.trim().toLowerCase();
     if (!q) return state.links;
@@ -186,11 +175,10 @@
   function rowMarkup(link, index) {
     const host = hostOf(link.url) || link.url;
     const showDomain = host.toLowerCase() !== link.title.toLowerCase();
-    const deleteButton = state.token
-      ? '<button class="delete-btn" type="button" data-delete="' + escapeHtml(link.id) + '" aria-label="' + escapeHtml('删除：' + link.title) + '">删除</button>'
-      : '';
+    const id = escapeHtml(link.id);
+    const labelSuffix = '：' + link.title;
     return [
-      '<li class="link-row">',
+      '<li class="link-row" data-id="' + id + '">',
       '<span class="idx" aria-hidden="true">' + String(index + 1).padStart(2, '0') + '</span>',
       '<div class="link-body">',
       '<a class="link-anchor" href="' + escapeHtml(link.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + escapeHtml(link.title + '，在新窗口打开 ' + host) + '">',
@@ -200,7 +188,10 @@
       '</a>',
       link.description ? '<p class="link-desc">' + escapeHtml(link.description) + '</p>' : '',
       '</div>',
-      deleteButton,
+      '<div class="row-actions">',
+      '<button class="row-btn" type="button" data-edit="' + id + '" aria-label="' + escapeHtml('编辑' + labelSuffix) + '">编辑</button>',
+      '<button class="row-btn row-btn-danger" type="button" data-delete="' + id + '" aria-label="' + escapeHtml('删除' + labelSuffix) + '">删除</button>',
+      '</div>',
       '</li>'
     ].join('');
   }
@@ -232,141 +223,67 @@
     ui.count.textContent = '加载失败';
   }
 
+  /* ---------- API client ---------- */
+
+  async function apiRequest(method, path, payload) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 20000);
+    let response;
+    try {
+      const options = {
+        method,
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: controller.signal
+      };
+      if (payload !== undefined) {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(payload);
+      }
+      response = await fetch(API_BASE + path, options);
+    } catch (error) {
+      throw createError('network', { friendly: '连不上保存服务，请检查网络后再试。' });
+    } finally {
+      window.clearTimeout(timer);
+    }
+
+    let data = null;
+    try { data = await response.json(); } catch (error) { data = null; }
+    if (!response.ok) {
+      throw createError((data && data.error) || 'request_failed', {
+        status: response.status,
+        friendly: (data && data.message) || '操作失败，请稍后再试。'
+      });
+    }
+    return data;
+  }
+
+  async function fetchLinks() {
+    try {
+      const data = await apiRequest('GET', '/links');
+      if (data && Array.isArray(data.links)) return data.links;
+    } catch (error) { /* API unreachable: fall back to the read-only copy below */ }
+    return fetchJSON(CONFIG.linksFile);
+  }
+
   async function load() {
     try {
-      const [siteFile, linksFile] = await Promise.all([fetchJSON(CONFIG.siteFile), fetchJSON(CONFIG.linksFile)]);
-      state.site = normalizeSite(siteFile);
-      applySite();
-      state.links = normalizeLinks(linksFile);
+      const [siteFile, links] = await Promise.all([
+        fetchJSON(CONFIG.siteFile).catch(() => null),
+        fetchLinks()
+      ]);
+      if (siteFile) {
+        state.site = normalizeSite(siteFile);
+        applySite();
+      }
+      state.links = normalizeLinks(links);
       render();
     } catch (error) {
       showLoadError(error);
     }
   }
 
-  /* ---------- owner session (token in this browser only) ---------- */
-
-  function syncTokenField() {
-    ui.tokenField.hidden = !!state.token;
-  }
-
-  function updateOwnerUI() {
-    ui.clearToken.hidden = !state.token;
-  }
-
-  function setToken(token) {
-    state.token = token || '';
-    try {
-      if (state.token) localStorage.setItem(TOKEN_KEY, state.token);
-      else localStorage.removeItem(TOKEN_KEY);
-    } catch (error) { /* storage disabled: session-only */ }
-    syncTokenField();
-    updateOwnerUI();
-  }
-
-  /* ---------- GitHub Contents API ---------- */
-
-  async function ghFetch(method, path, token, body) {
-    const headers = {
-      Authorization: 'Bearer ' + token,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28'
-    };
-    const init = { method, headers, cache: 'no-store' };
-    if (body !== undefined && body !== null) {
-      headers['Content-Type'] = 'application/json';
-      init.body = JSON.stringify(body);
-    }
-
-    let response;
-    try {
-      response = await fetch('https://api.github.com' + path, init);
-    } catch (error) {
-      throw createError('network', {
-        isNetwork: true,
-        friendly: '连不上 GitHub。请检查网络后再试；如果这台设备的网络或浏览器拦截了 api.github.com（例如 hosts 把它指向了 127.0.0.1），换用手机流量或其他设备即可。'
-      });
-    }
-
-    if (response.status === 204) return null;
-    const text = await response.text();
-    let data = null;
-    try { data = text ? JSON.parse(text) : null; } catch (error) { data = null; }
-    if (!response.ok) {
-      const message = data && data.message ? data.message : 'HTTP ' + response.status;
-      throw createError(message, {
-        status: response.status,
-        isRateLimit: response.status === 403 && /rate limit/i.test(message)
-      });
-    }
-    return data;
-  }
-
-  function linksApiPath() {
-    return '/repos/' + encodeURIComponent(CONFIG.owner) + '/' + encodeURIComponent(CONFIG.repo) + '/contents/' +
-      CONFIG.linksFile.split('/').map(encodeURIComponent).join('/');
-  }
-
-  function decodeUtf8Base64(base64) {
-    const binary = atob(String(base64 || '').replace(/\s/g, ''));
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-    return new TextDecoder('utf-8').decode(bytes);
-  }
-
-  function textToBase64(text) {
-    const bytes = new TextEncoder().encode(text);
-    let binary = '';
-    const chunk = 0x8000;
-    for (let i = 0; i < bytes.length; i += chunk) {
-      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-    }
-    return btoa(binary);
-  }
-
-  async function verifyIdentity(token) {
-    const user = await ghFetch('GET', '/user', token);
-    if (!user || String(user.login).toLowerCase() !== CONFIG.owner.toLowerCase()) {
-      throw createError('wrong account', { wrongAccount: true, actualLogin: user && user.login ? user.login : '' });
-    }
-  }
-
-  async function readRemoteLinks(token) {
-    const file = await ghFetch('GET', linksApiPath() + '?ref=' + encodeURIComponent(CONFIG.branch) + '&t=' + Date.now(), token);
-    let list;
-    try {
-      list = JSON.parse(decodeUtf8Base64(file.content));
-    } catch (error) {
-      throw createError('bad json', { friendly: 'data/links.json 格式不对，请先在 GitHub 里检查这个文件。' });
-    }
-    if (!Array.isArray(list)) throw createError('bad shape', { friendly: 'data/links.json 不是一个列表，请先在 GitHub 里检查这个文件。' });
-    return { list, sha: file.sha };
-  }
-
-  function writeRemoteLinks(list, sha, message, token) {
-    const payload = JSON.stringify(list, null, 2) + '\n';
-    return ghFetch('PUT', linksApiPath(), token, {
-      message,
-      content: textToBase64(payload),
-      branch: CONFIG.branch,
-      sha
-    });
-  }
-
-  function errorText(error) {
-    if (!error) return '出了点问题，请重试。';
-    if (error.friendly) return error.friendly;
-    if (error.isNetwork) return '连不上 GitHub。请检查网络后再试；如果这台设备的网络或浏览器拦截了 api.github.com（例如 hosts 把它指向了 127.0.0.1），换用手机流量或其他设备即可。';
-    if (error.wrongAccount) return '这个令牌属于账号 ' + (error.actualLogin || '其他账号') + '，请换成账号 ' + CONFIG.owner + ' 的令牌。';
-    if (error.status === 401) return 'GitHub 令牌无效或已过期，请重新填写。';
-    if (error.status === 403) return error.isRateLimit ? '请求太频繁，请过几分钟再试。' : '令牌权限不够：请确认 Contents 权限是 Read and write。';
-    if (error.status === 404) return '找不到仓库或文件，请确认令牌能访问 ' + CONFIG.owner + '/' + CONFIG.repo + '。';
-    if (error.status === 409) return '内容刚刚被更新过，请关闭后刷新页面再试。';
-    if (error.status === 422) return 'GitHub 没有接受这次保存：' + (error.message || '请稍后再试。');
-    return '操作失败：' + (error.message || '未知错误');
-  }
-
-  /* ---------- add dialog ---------- */
+  /* ---------- add / edit dialog ---------- */
 
   function showFormError(message) {
     ui.formError.textContent = message;
@@ -384,16 +301,31 @@
     ui.closeDialog.disabled = busy;
     ui.cancelDialog.disabled = busy;
     ui.addForm.querySelectorAll('input, textarea').forEach((node) => { node.disabled = busy; });
-    ui.saveBtn.textContent = busy ? (label || '正在保存…') : '添加';
+    ui.saveBtn.textContent = busy ? (label || '正在保存…') : (state.editingId ? '保存修改' : '添加');
     ui.addDialog.setAttribute('aria-busy', busy ? 'true' : 'false');
   }
 
   function openAddDialog() {
     if (state.busy) return;
+    state.editingId = null;
     setAddBusy(false);
     ui.addForm.reset();
     hideFormError();
-    syncTokenField();
+    ui.dialogTitle.textContent = '添加网址';
+    openDialog(ui.addDialog);
+    window.setTimeout(() => { if (!state.busy) ui.urlInput.focus(); }, 40);
+  }
+
+  function openEditDialog(link) {
+    if (state.busy || !link) return;
+    state.editingId = link.id;
+    setAddBusy(false);
+    ui.addForm.reset();
+    hideFormError();
+    ui.urlInput.value = link.url;
+    ui.titleInput.value = link.title;
+    ui.descInput.value = link.description || '';
+    ui.dialogTitle.textContent = '编辑网址';
     openDialog(ui.addDialog);
     window.setTimeout(() => { if (!state.busy) ui.urlInput.focus(); }, 40);
   }
@@ -410,57 +342,30 @@
     }
     const title = ui.titleInput.value.trim() || hostOf(url) || '新网址';
     const description = ui.descInput.value.trim();
-    const token = (state.token || ui.tokenInput.value.trim().replace(/^Bearer\s+/i, '')).trim();
-
-    if (!token) {
-      showFormError('请先填写 GitHub 令牌，只需要第一次填写。');
-      ui.tokenInput.focus();
-      return;
-    }
-    if (!/^(github_pat_|gh[pousr]_)/i.test(token)) {
-      showFormError('这看起来不像 GitHub 令牌，应该以 github_pat_ 或 ghp_ 开头。');
-      ui.tokenInput.focus();
-      return;
-    }
+    const isEdit = !!state.editingId;
 
     setAddBusy(true, '正在保存…');
     try {
-      await verifyIdentity(token);
-      const remote = await readRemoteLinks(token);
-      if (remote.list.some((item) => item && safeHttpUrl(item.url) === url)) {
-        showFormError('这个网址已经收藏过了。');
-        return;
+      const payload = { url, title, description };
+      if (isEdit) payload.id = state.editingId;
+      const data = await apiRequest(isEdit ? 'PUT' : 'POST', '/links', payload);
+      if (!data || !Array.isArray(data.links)) {
+        throw createError('bad_response', { friendly: '保存服务返回了意外的结果，请刷新后再试。' });
       }
-
-      const item = {
-        id: 'l-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-        title,
-        url,
-        description,
-        date: todayISO()
-      };
-      const next = [item, ...remote.list];
-      await writeRemoteLinks(next, remote.sha, '添加网址：' + title, token);
-
-      setToken(token);
-      state.links = normalizeLinks(next);
+      state.links = normalizeLinks(data.links);
       state.q = '';
       ui.searchInput.value = '';
       if (ui.addDialog.open) closeDialog(ui.addDialog);
       render();
-      toast('已添加，约 1 分钟后全站可见');
+      toast(isEdit ? '已保存修改' : '已添加');
     } catch (error) {
-      if (error.status === 401 || error.wrongAccount) {
-        setToken('');
-        render();
-      }
-      showFormError(errorText(error));
+      showFormError(error && error.friendly ? error.friendly : '保存失败，请稍后再试。');
     } finally {
       setAddBusy(false);
     }
   }
 
-  /* ---------- delete dialog (only shown when this browser has a token) ---------- */
+  /* ---------- delete dialog ---------- */
 
   function showConfirmError(message) {
     ui.confirmError.textContent = message;
@@ -491,37 +396,22 @@
   async function deleteLink() {
     const link = state.pendingDelete;
     if (!link || state.busy) return;
-    if (!state.token) {
-      showConfirmError('请先重新添加一个网址并填写 GitHub 令牌，然后再删除。');
-      return;
-    }
 
     hideConfirmError();
     state.busy = true;
     setConfirmBusy(true, '正在删除…');
     try {
-      const token = state.token;
-      await verifyIdentity(token);
-      const remote = await readRemoteLinks(token);
-      const hasMatchingId = remote.list.some((item) => item && String(item.id) === String(link.id));
-      const next = remote.list.filter((item) => {
-        if (!item || typeof item !== 'object') return false;
-        if (hasMatchingId) return String(item.id) !== String(link.id);
-        return safeHttpUrl(item.url) !== link.url;
-      });
-      await writeRemoteLinks(next, remote.sha, '删除网址：' + link.title, token);
-
-      state.links = normalizeLinks(next);
+      const data = await apiRequest('DELETE', '/links?id=' + encodeURIComponent(link.id));
+      if (!data || !Array.isArray(data.links)) {
+        throw createError('bad_response', { friendly: '保存服务返回了意外的结果，请刷新后再试。' });
+      }
+      state.links = normalizeLinks(data.links);
       state.pendingDelete = null;
       if (ui.confirmDialog.open) closeDialog(ui.confirmDialog);
       render();
-      toast('已删除，约 1 分钟后全站生效');
+      toast('已删除');
     } catch (error) {
-      if (error.status === 401 || error.wrongAccount) {
-        setToken('');
-        render();
-      }
-      showConfirmError(errorText(error));
+      showConfirmError(error && error.friendly ? error.friendly : '删除失败，请稍后再试。');
     } finally {
       state.busy = false;
       setConfirmBusy(false);
@@ -539,14 +429,15 @@
     });
     ui.closeDialog.addEventListener('click', () => { if (!state.busy && ui.addDialog.open) closeDialog(ui.addDialog); });
     ui.cancelDialog.addEventListener('click', () => { if (!state.busy && ui.addDialog.open) closeDialog(ui.addDialog); });
-    ['urlInput', 'titleInput', 'descInput', 'tokenInput'].forEach((key) => ui[key].addEventListener('input', hideFormError));
+    ['urlInput', 'titleInput', 'descInput'].forEach((key) => ui[key].addEventListener('input', hideFormError));
 
     ui.addDialog.addEventListener('cancel', (event) => { if (state.busy) event.preventDefault(); });
     ui.addDialog.addEventListener('close', () => {
-      if (state.busy) return;
       ui.addForm.reset();
       hideFormError();
-      syncTokenField();
+      state.editingId = null;
+      ui.dialogTitle.textContent = '添加网址';
+      if (!state.busy) ui.saveBtn.textContent = '添加';
     });
     ui.addDialog.addEventListener('click', (event) => {
       if (event.target === ui.addDialog && !state.busy && ui.addDialog.open) closeDialog(ui.addDialog);
@@ -558,31 +449,30 @@
     });
 
     ui.linkList.addEventListener('click', (event) => {
-      const button = event.target.closest('button[data-delete]');
-      if (!button) return;
-      const id = button.getAttribute('data-delete');
-      const link = state.links.find((entry) => entry.id === id);
-      if (link) askDelete(link);
+      const editButton = event.target.closest('button[data-edit]');
+      if (editButton) {
+        const editId = editButton.getAttribute('data-edit');
+        const link = state.links.find((entry) => entry.id === editId);
+        if (link) openEditDialog(link);
+        return;
+      }
+      const deleteButton = event.target.closest('button[data-delete]');
+      if (!deleteButton) return;
+      const deleteId = deleteButton.getAttribute('data-delete');
+      const target = state.links.find((entry) => entry.id === deleteId);
+      if (target) askDelete(target);
     });
 
     ui.confirmCancel.addEventListener('click', () => { if (!state.busy && ui.confirmDialog.open) closeDialog(ui.confirmDialog); });
     ui.confirmDelete.addEventListener('click', deleteLink);
     ui.confirmDialog.addEventListener('cancel', (event) => { if (state.busy) event.preventDefault(); });
     ui.confirmDialog.addEventListener('close', () => {
-      if (state.busy) return;
       state.pendingDelete = null;
       hideConfirmError();
-      setConfirmBusy(false);
+      if (!state.busy) setConfirmBusy(false);
     });
     ui.confirmDialog.addEventListener('click', (event) => {
       if (event.target === ui.confirmDialog && !state.busy && ui.confirmDialog.open) closeDialog(ui.confirmDialog);
-    });
-
-    ui.clearToken.addEventListener('click', () => {
-      if (state.busy) return;
-      setToken('');
-      render();
-      toast('已退出添加模式，令牌已从浏览器移除');
     });
 
     ui.retryBtn.addEventListener('click', () => window.location.reload());
@@ -591,11 +481,6 @@
   function init() {
     applySite();
     bindEvents();
-
-    try { state.token = localStorage.getItem(TOKEN_KEY) || ''; } catch (error) { state.token = ''; }
-    syncTokenField();
-    updateOwnerUI();
-
     load();
   }
 

@@ -411,9 +411,22 @@ button {
   overflow-wrap: anywhere;
 }
 
-.delete-btn {
+.row-actions {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   align-self: center;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.link-row:hover .row-actions,
+.link-row:focus-within .row-actions {
+  opacity: 1;
+}
+
+.row-btn {
   padding: 4px 6px;
   border: none;
   border-radius: 6px;
@@ -421,22 +434,22 @@ button {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.5;
-  opacity: 0;
-  transition: opacity 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+  white-space: nowrap;
+  transition: color 0.2s ease, background-color 0.2s ease;
 }
 
-.link-row:hover .delete-btn,
-.link-row:focus-within .delete-btn {
-  opacity: 1;
+.row-btn:hover {
+  background: var(--hover);
+  color: var(--ink);
 }
 
-.delete-btn:hover {
+.row-btn-danger:hover {
   background: var(--accent-soft);
   color: var(--danger);
 }
 
 @media (hover: none) {
-  .delete-btn {
+  .row-actions {
     opacity: 0.75;
   }
 }
@@ -845,8 +858,16 @@ button {
     font-size: 13.5px;
   }
 
-  .delete-btn {
-    opacity: 0.7;
+  .row-actions {
+    flex-direction: column;
+    align-items: flex-end;
+    align-self: flex-start;
+    gap: 0;
+    opacity: 0.75;
+  }
+
+  .row-btn {
+    padding: 3px 5px;
     font-size: 11.5px;
   }
 
