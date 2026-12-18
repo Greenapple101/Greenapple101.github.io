@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" role="img" aria-labelledby="t">
+  <title id="t">月亮收信：深蓝夜空里悬着一弯月牙，山丘上的小屋亮着暖黄的窗</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d172d"/>
+      <stop offset="0.48" stop-color="#1d3055"/>
+      <stop offset="1" stop-color="#3d4b74"/>
+    </linearGradient>
+    <radialGradient id="moonGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe9b5" stop-opacity="0.55"/>
+      <stop offset="0.45" stop-color="#ffe1a0" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#ffe1a0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="moon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff7dd"/>
+      <stop offset="1" stop-color="#f6ce84"/>
+    </linearGradient>
+    <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#293b60"/>
+      <stop offset="1" stop-color="#1a2945"/>
+    </linearGradient>
+    <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#192944"/>
+      <stop offset="1" stop-color="#101c31"/>
+    </linearGradient>
+    <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c1729"/>
+      <stop offset="1" stop-color="#070f1c"/>
+    </linearGradient>
+    <radialGradient id="windowGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffd27d" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffd27d" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="crescentMask">
+      <rect width="1200" height="1500" fill="#fff"/>
+      <circle cx="852" cy="366" r="132" fill="#000"/>
+    </mask>
+    <filter id="blur1" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.5"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="1500" fill="url(#sky)"/>
+
+  <g fill="#fff3d2">
+    <circle cx="110" cy="210" r="3.2" opacity="0.8"/>
+    <circle cx="230" cy="120" r="2.2" opacity="0.55"/>
+    <circle cx="320" cy="300" r="2.8" opacity="0.7"/>
+    <circle cx="470" cy="170" r="2.1" opacity="0.6"/>
+    <circle cx="560" cy="260" r="3.5" opacity="0.85"/>
+    <circle cx="142" cy="470" r="2.4" opacity="0.5"/>
+    <circle cx="246" cy="610" r="2.8" opacity="0.65"/>
+    <circle cx="432" cy="510" r="2" opacity="0.5"/>
+    <circle cx="650" cy="120" r="2.6" opacity="0.65"/>
+    <circle cx="748" cy="220" r="2.2" opacity="0.45"/>
+    <circle cx="980" cy="140" r="3" opacity="0.7"/>
+    <circle cx="1088" cy="240" r="2.3" opacity="0.6"/>
+    <circle cx="1120" cy="420" r="2.6" opacity="0.48"/>
+    <circle cx="1030" cy="560" r="2" opacity="0.5"/>
+    <circle cx="120" cy="720" r="2.3" opacity="0.5"/>
+    <circle cx="360" cy="700" r="2.6" opacity="0.6"/>
+    <circle cx="520" cy="660" r="1.8" opacity="0.45"/>
+    <circle cx="700" cy="620" r="2.4" opacity="0.5"/>
+    <circle cx="150" cy="880" r="2" opacity="0.4"/>
+    <circle cx="1150" cy="730" r="2.2" opacity="0.4"/>
+    <path d="M928 96 l5 13 l13 5 l-13 5 l-5 13 l-5 -13 l-13 -5 l13 -5 Z" opacity="0.8"/>
+    <path d="M282 220 l3.5 9 l9 3.5 l-9 3.5 l-3.5 9 l-3.5 -9 l-9 -3.5 l9 -3.5 Z" opacity="0.7"/>
+    <path d="M1108 600 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 Z" opacity="0.55"/>
+    <circle cx="1010" cy="326" r="2" opacity="0.7"/>
+    <circle cx="462" cy="380" r="2.6" opacity="0.5"/>
+    <circle cx="832" cy="86" r="2.2" opacity="0.55"/>
+    <circle cx="179" cy="352" r="1.8" opacity="0.5"/>
+    <circle cx="1000" cy="660" r="1.7" opacity="0.42"/>
+    <circle cx="68" cy="600" r="2" opacity="0.45"/>
+  </g>
+
+  <g opacity="0.9">
+    <line x1="236" y1="352" x2="390" y2="426" stroke="url(#shoot)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M390 426 l-39 -3 M390 426 l-25 -29" stroke="#fff1cc" stroke-width="2.2" stroke-linecap="round" opacity="0.35" fill="none"/>
+    <circle cx="236" cy="352" r="3.2" fill="#fff7df"/>
+    <linearGradient id="shoot" x1="236" y1="352" x2="390" y2="426" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff7df" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#fff7df" stop-opacity="0.9"/>
+    </linearGradient>
+  </g>
+
+  <circle cx="770" cy="400" r="360" fill="url(#moonGlow)"/>
+  <circle cx="780" cy="398" r="140" fill="url(#moon)" mask="url(#crescentMask)"/>
+  <g fill="#f6dca4" opacity="0.35">
+    <circle cx="730" cy="440" r="15"/>
+    <circle cx="760" cy="490" r="9"/>
+    <circle cx="700" cy="388" r="7"/>
+  </g>
+
+  <g fill="#c3cde9">
+    <rect x="92" y="650" width="360" height="22" rx="11" opacity="0.12"/>
+    <rect x="190" y="694" width="240" height="15" rx="7.5" opacity="0.1"/>
+    <rect x="780" y="566" width="300" height="20" rx="10" opacity="0.11"/>
+    <rect x="880" y="606" width="190" height="13" rx="6.5" opacity="0.09"/>
+  </g>
+
+  <path d="M0 1030 C 180 962 340 986 500 1004 C 690 1026 810 918 980 942 C 1090 958 1150 1018 1200 1012 L1200 1500 L0 1500 Z" fill="url(#hillBack)"/>
+  <path d="M0 1140 C 160 1082 330 1092 480 1122 C 670 1160 800 1042 960 1056 C 1080 1066 1152 1110 1200 1128 L1200 1500 L0 1500 Z" fill="url(#hillMid)"/>
+  <ellipse cx="850" cy="1132" rx="520" ry="56" fill="#9fb3d9" opacity="0.1" filter="url(#blur1)"/>
+
+  <circle cx="862" cy="1108" r="104" fill="url(#windowGlow)"/>
+
+  <g>
+    <path d="M776 1216 L776 1150 L748 1150 L846 1064 L944 1150 L896 1150 L896 1216 Z" fill="#0b1526"/>
+    <rect x="884" y="1076" width="16" height="40" fill="#0b1526"/>
+    <g opacity="0.55" fill="#b5c2dd" filter="url(#blur1)">
+      <ellipse cx="898" cy="1042" rx="19" ry="12"/>
+      <ellipse cx="878" cy="1012" rx="24" ry="13"/>
+    </g>
+    <rect x="806" y="1136" width="32" height="38" rx="3" fill="#ffd27b"/>
+    <rect x="842" y="1136" width="24" height="38" rx="3" fill="#ffd27b"/>
+    <g stroke="#0b1526" stroke-width="4">
+      <line x1="822" y1="1136" x2="822" y2="1174"/>
+      <line x1="806" y1="1155" x2="838" y2="1155"/>
+      <line x1="854" y1="1136" x2="854" y2="1174"/>
+      <line x1="842" y1="1155" x2="866" y2="1155"/>
+    </g>
+    <rect x="874" y="1176" width="24" height="40" rx="2" fill="#0b1526"/>
+  </g>
+
+  <g fill="#ffd58a" opacity="0.85">
+    <circle cx="712" cy="1214" r="3"/>
+    <circle cx="972" cy="1188" r="2.4"/>
+    <circle cx="1018" cy="1246" r="3.2"/>
+    <circle cx="686" cy="1280" r="2.2"/>
+    <circle cx="972" cy="1300" r="2.6"/>
+    <circle cx="1070" cy="1210" r="2"/>
+  </g>
+
+  <path d="M0 1310 C 190 1236 360 1248 530 1286 C 700 1324 870 1206 1040 1222 C 1128 1230 1170 1260 1200 1272 L1200 1500 L0 1500 Z" fill="url(#hillFront)"/>
+
+  <g fill="#060d18">
+    <path d="M94 1392 L94 1356 L52 1356 L128 1222 L204 1356 L162 1356 L162 1392 Z"/>
+    <path d="M214 1420 L214 1390 L182 1390 L244 1288 L306 1390 L274 1390 L274 1420 Z" opacity="0.95"/>
+    <path d="M1088 1390 L1088 1356 L1052 1356 L1120 1236 L1188 1356 L1152 1356 L1152 1390 Z" opacity="0.95"/>
+    <path d="M990 1430 L990 1404 L964 1404 L1018 1316 L1072 1404 L1046 1404 L1046 1430 Z" opacity="0.9"/>
+    <rect x="118" y="1380" width="20" height="34"/>
+    <rect x="108" y="1374" width="40" height="8" rx="3" opacity="0"/>
+  </g>
+
+  <rect width="1200" height="1500" filter="url(#grain)" opacity="0.2" style="mix-blend-mode:soft-light" pointer-events="none"/>
+</svg>

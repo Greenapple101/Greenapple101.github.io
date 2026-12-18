@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>管理收藏 · 拾藏</title>
+  <meta name="description" content="拾藏的管理后台：添加图片和网址，修改站点设置。">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f3eee4">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('shicang:theme');
+        var theme = saved === 'light' || saved === 'dark' ? saved : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/edit.css">
+</head>
+<body class="edit-body">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="拾藏 · 回到网站首页">
+        <img class="brand-mark" src="assets/favicon.svg" width="34" height="34" alt="">
+        <span class="brand-text">
+          <span class="brand-cn" data-site="title">拾藏</span>
+          <span class="brand-latin" data-site="latin">SHICANG</span>
+        </span>
+      </a>
+      <nav class="header-actions" aria-label="管理页导航">
+        <a class="nav-link" href="./">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span>返回网站</span>
+        </a>
+        <button class="theme-toggle icon-btn" type="button" aria-label="切换深浅色模式" title="切换深浅色模式">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14.2A9 9 0 1 1 9.8 3.2a7 7 0 0 0 11 11Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6 6.2 6.2M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="edit-main" id="main">
+    <!-- ================= Auth gate ================= -->
+    <section class="auth-gate" id="authGate" aria-labelledby="authTitle">
+      <div class="auth-card">
+        <div class="auth-head">
+          <img src="assets/favicon.svg" width="48" height="48" alt="">
+          <div class="auth-head-copy">
+            <p class="eyebrow">OWNER'S DESK</p>
+            <span class="auth-brand" data-site="title">拾藏</span>
+          </div>
+        </div>
+        <h1 class="auth-title" id="authTitle">管理你的收藏</h1>
+        <p class="auth-lead">在这里添加图片或网址，点一下保存，就会提交到 GitHub，稍等片刻网站自动更新。不需要开着电脑，手机浏览器也能用。</p>
+
+        <form class="auth-form" id="authForm" novalidate>
+          <div class="field">
+            <label class="field-label" for="tokenInput">GitHub 访问令牌</label>
+            <div class="token-field">
+              <input id="tokenInput" name="token" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="tokenHint">
+              <button class="token-eye icon-btn" type="button" id="toggleToken" aria-label="显示令牌" title="显示令牌">
+                <svg id="eyeOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg id="eyeClosed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m3 3 18 18"/><path d="M10.6 6.1A9.7 9.7 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-2.8 3.5M6.2 7.8C3.8 9.5 2.5 12 2.5 12s3.5 6 9.5 6c1.4 0 2.7-.3 3.9-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+              </button>
+            </div>
+            <p class="field-hint" id="tokenHint">只保存在这个浏览器里，不会写进网站、仓库，也不会发给除 GitHub 以外的任何地方。</p>
+          </div>
+          <p class="form-error" id="authError" role="alert" hidden></p>
+          <button class="btn btn-primary btn-wide" id="authBtn" type="submit">连接 GitHub</button>
+        </form>
+
+        <details class="token-help" id="tokenHelp">
+          <summary>第一次用？点这里看怎么获取令牌（约 1 分钟）</summary>
+          <ol>
+            <li>打开 GitHub 的「新建 Fine-grained personal access token」页面：<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">github.com/settings/personal-access-tokens/new</a>（需要先登录 <code>Greenapple101</code>）。</li>
+            <li>Token name 随便填，比如 <code>shicang-editor</code>；Expiration 选一个你喜欢的期限，到期后回来换新令牌即可。</li>
+            <li>Resource owner 选 <code>Greenapple101</code>；Repository access 选 <code>Only select repositories</code>，只勾选 <code>Greenapple101.github.io</code>。</li>
+            <li>展开 <strong>Repository permissions</strong> → 找到 <strong>Contents</strong> → 设为 <code>Read and write</code>。Metadata 会自动变为 Read-only，不用改；其他权限保持 No access。</li>
+            <li>点页面底部 <strong>Generate token</strong>，复制生成的令牌（通常是 <code>github_pat_</code> 开头），回到这里粘贴。</li>
+          </ol>
+          <p class="token-note">安全提示：令牌只会保存在当前浏览器中。建议给令牌设置有效期，不要发给别人；在公共电脑上用完后请点“退出”。如果令牌泄露，可以随时到 GitHub 撤销后重新生成。</p>
+        </details>
+
+        <p class="auth-foot">推荐使用电脑或手机上的现代浏览器（Chrome、Edge、Safari、Firefox）。网站本身是公开的，管理页只是你的编辑入口。</p>
+      </div>
+    </section>
+
+    <!-- ================= Dashboard ================= -->
+    <section class="dashboard" id="dashboard" hidden aria-labelledby="dashTitle">
+      <div class="dash-head">
+        <div>
+          <p class="eyebrow">OWNER'S DESK</p>
+          <h1 id="dashTitle">管理收藏</h1>
+          <p class="dash-sub" id="dashSub">正在读取仓库…</p>
+        </div>
+        <div class="dash-actions">
+          <a class="btn btn-ghost" href="./" target="_blank" rel="noopener">查看网站 <span aria-hidden="true">↗</span></a>
+          <button class="btn btn-primary" id="addBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            添加收藏
+          </button>
+        </div>
+      </div>
+
+      <p class="dash-connection">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span><strong>已连接 GitHub</strong><span class="dot-sep"> · </span>保存时会提交到 <strong id="repoLabel">Greenapple101.github.io</strong><span class="dot-sep"> · </span>通常 30–60 秒后网站更新</span>
+      </p>
+
+      <div class="dash-toolbar">
+        <div class="dash-tabs" role="tablist" aria-label="按类型筛选收藏">
+          <button class="dash-tab is-active" type="button" role="tab" aria-selected="true" data-admin-type="all">全部 <span class="tab-count" data-admin-count="all">0</span></button>
+          <button class="dash-tab" type="button" role="tab" aria-selected="false" data-admin-type="image">图片 <span class="tab-count" data-admin-count="image">0</span></button>
+          <button class="dash-tab" type="button" role="tab" aria-selected="false" data-admin-type="link">网址 <span class="tab-count" data-admin-count="link">0</span></button>
+        </div>
+        <div class="dash-tools">
+          <button class="tool-btn" id="settingsBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01A1.7 1.7 0 0 0 10.1 3V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03Z"/></svg>
+            站点设置
+          </button>
+          <button class="tool-btn" id="reloadBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></svg>
+            刷新
+          </button>
+          <button class="tool-btn tool-btn-danger" id="logoutBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+            退出
+          </button>
+        </div>
+      </div>
+
+      <div id="adminList" class="admin-list" aria-live="polite"></div>
+      <div id="adminEmpty" class="admin-empty" hidden>
+        <strong>这里还没有收藏</strong>
+        点右上角的“添加收藏”，放进第一张图片或第一个网址吧。
+      </div>
+
+      <p class="dash-tip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/></svg>
+        <span>小提示：图片会在浏览器里先压缩再上传，你电脑上的原图不会被改动。所有收藏都会公开显示在网站上，请不要上传隐私图片。网站更新通常需要 30–60 秒，偶尔会更久一些。</span>
+      </p>
+    </section>
+
+    <noscript>
+      <p class="admin-empty" style="margin-top:24px">管理页面需要启用 JavaScript 才能使用，请在浏览器中开启后再刷新。</p>
+    </noscript>
+  </main>
+
+  <!-- ================= Item dialog ================= -->
+  <dialog class="sheet" id="itemDialog" aria-labelledby="itemDialogTitle">
+    <form class="sheet-form" id="itemForm" novalidate>
+      <div class="sheet-head">
+        <h2 id="itemDialogTitle">添加收藏</h2>
+        <button class="icon-btn" id="itemClose" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <div class="segmented" role="radiogroup" aria-label="收藏类型">
+          <button class="seg-btn is-active" type="button" role="radio" aria-checked="true" data-kind="image">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15.5-4.5-4.5L7 20"/></svg>
+            图片
+          </button>
+          <button class="seg-btn" type="button" role="radio" aria-checked="false" data-kind="link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/></svg>
+            网址
+          </button>
+        </div>
+
+        <div class="field" id="imageField">
+          <span class="field-label" id="imageFieldLabel">图片 <span class="optional">点击或拖入，会自动压缩</span></span>
+          <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-labelledby="imageFieldLabel" aria-describedby="imageInfo">
+            <input type="file" id="imageFile" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden>
+            <div class="drop-hint" id="dropHint">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+              <strong>点击选择图片，或拖到这里</strong>
+              <span>支持 JPG / PNG / WebP / GIF，自动压缩到合适大小</span>
+            </div>
+            <img id="imagePreview" alt="已选图片预览" hidden>
+          </div>
+          <p class="field-hint image-info" id="imageInfo" aria-live="polite">还没有选择图片</p>
+        </div>
+
+        <div class="field" id="linkField" hidden>
+          <label class="field-label" for="linkUrl">网址 <span class="optional">以 https:// 开头</span></label>
+          <input id="linkUrl" type="url" inputmode="url" placeholder="https://example.com" autocomplete="off" spellcheck="false">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="itemTitle">标题 <span class="optional">必填</span></label>
+          <input id="itemTitle" type="text" maxlength="80" placeholder="给它起个名字" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="itemDesc">描述 <span class="optional">可选</span></label>
+          <textarea id="itemDesc" rows="3" maxlength="300" placeholder="记一句当时为什么想收藏它"></textarea>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="itemTags">标签 <span class="optional">用逗号分隔，最多 8 个</span></label>
+          <input id="itemTags" type="text" maxlength="120" placeholder="灵感, 设计, 配色" autocomplete="off">
+        </div>
+
+        <div class="field" id="imageLinkField">
+          <label class="field-label" for="imageSourceUrl">来源 / 原图链接 <span class="optional">可选</span></label>
+          <input id="imageSourceUrl" type="url" inputmode="url" placeholder="https://…" autocomplete="off" spellcheck="false">
+          <p class="field-hint">填了之后，大图页面会多一个“查看来源”按钮。</p>
+        </div>
+
+        <p class="form-error" id="itemError" role="alert" hidden></p>
+      </div>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" id="itemCancel" type="button">取消</button>
+        <button class="btn btn-primary" id="itemSave" type="submit">保存并发布</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ================= Confirm delete dialog ================= -->
+  <dialog class="sheet sheet-small" id="confirmDialog" aria-labelledby="confirmTitle">
+    <div class="confirm-body">
+      <div class="confirm-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
+      </div>
+      <h2 id="confirmTitle">删除这件收藏？</h2>
+      <p id="confirmText"></p>
+      <p class="form-error" id="confirmError" role="alert" hidden></p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" id="confirmCancel" type="button">再想想</button>
+      <button class="btn btn-danger" id="confirmDelete" type="button">确认删除</button>
+    </div>
+  </dialog>
+
+  <!-- ================= Site settings dialog ================= -->
+  <dialog class="sheet" id="settingsDialog" aria-labelledby="settingsTitle">
+    <form class="sheet-form" id="settingsForm" novalidate>
+      <div class="sheet-head">
+        <h2 id="settingsTitle">站点设置</h2>
+        <button class="icon-btn" id="settingsClose" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <p class="field-hint" style="margin: 0 0 18px">这些文字会出现在网站的首页和页脚。保存后约 30–60 秒生效。</p>
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="siteTitle">站点名称 <span class="optional">必填</span></label>
+            <input id="siteTitle" type="text" maxlength="20" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="field-label" for="siteLatin">英文副标 <span class="optional">可选</span></label>
+            <input id="siteLatin" type="text" maxlength="24" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="siteKicker">顶部小标题 <span class="optional">标题上方那行小字</span></label>
+          <input id="siteKicker" type="text" maxlength="36" autocomplete="off">
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="siteLead">大标题前半句 <span class="optional">必填</span></label>
+            <input id="siteLead" type="text" maxlength="30" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="field-label" for="siteAccent">大标题后半句 <span class="optional">用强调色显示</span></label>
+            <input id="siteAccent" type="text" maxlength="30" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="siteDesc">站点描述 <span class="optional">显示在名字下方和搜索引擎里</span></label>
+          <textarea id="siteDesc" rows="3" maxlength="220"></textarea>
+        </div>
+        <div class="field">
+          <label class="field-label" for="siteFooter">页脚寄语 <span class="optional">必填</span></label>
+          <input id="siteFooter" type="text" maxlength="60" autocomplete="off">
+        </div>
+        <div class="field">
+          <label class="field-label" for="siteOwner">维护者署名 <span class="optional">必填</span></label>
+          <input id="siteOwner" type="text" maxlength="40" autocomplete="off">
+        </div>
+        <p class="form-error" id="settingsError" role="alert" hidden></p>
+      </div>
+      <div class="sheet-foot">
+        <button class="btn btn-ghost" id="settingsCancel" type="button">取消</button>
+        <button class="btn btn-primary" type="submit" id="settingsSave">保存设置</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/edit.js"></script>
+</body>
+</html>

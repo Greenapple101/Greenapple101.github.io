@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" role="img" aria-labelledby="t">
+  <title id="t">晨雾山谷：层叠的群山、初升的太阳和一间亮着灯的小屋</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8ecd7"/>
+      <stop offset="0.52" stop-color="#f5d9b8"/>
+      <stop offset="1" stop-color="#efc29a"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffd18a" stop-opacity="0.9"/>
+      <stop offset="0.45" stop-color="#ffc57a" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#ffc57a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bcc9b5"/>
+      <stop offset="1" stop-color="#91a792"/>
+    </linearGradient>
+    <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7f9a86"/>
+      <stop offset="1" stop-color="#587868"/>
+    </linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#41675a"/>
+      <stop offset="1" stop-color="#2a483e"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#213c33"/>
+      <stop offset="1" stop-color="#142720"/>
+    </linearGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff2e2" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#fff2e2" stop-opacity="0.58"/>
+      <stop offset="1" stop-color="#fff2e2" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.5"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="1500" fill="url(#sky)"/>
+
+  <circle cx="770" cy="468" r="360" fill="url(#sunGlow)"/>
+  <circle cx="770" cy="468" r="134" fill="#f7b26a" opacity="0.95"/>
+  <circle cx="770" cy="468" r="96" fill="#ffd79d" opacity="0.9"/>
+
+  <g fill="#fff5e6">
+    <rect x="92" y="332" width="330" height="20" rx="10" opacity="0.42"/>
+    <rect x="180" y="372" width="200" height="14" rx="7" opacity="0.32"/>
+    <rect x="830" y="236" width="250" height="18" rx="9" opacity="0.36"/>
+    <rect x="910" y="272" width="150" height="12" rx="6" opacity="0.28"/>
+    <rect x="600" y="176" width="160" height="12" rx="6" opacity="0.24"/>
+  </g>
+
+  <g fill="none" stroke="#6f7668" stroke-width="3.5" stroke-linecap="round" opacity="0.7">
+    <path d="M520 382 q13 -12 26 0 q13 -12 26 0"/>
+    <path d="M598 344 q9 -8 18 0 q9 -8 18 0"/>
+    <path d="M906 414 q10 -9 20 0 q10 -9 20 0"/>
+  </g>
+
+  <path d="M0 770 C 130 700 250 606 384 640 C 500 670 566 560 700 552 C 830 545 920 654 1034 632 C 1122 615 1170 690 1200 702 L1200 1020 L0 1020 Z" fill="url(#far)"/>
+  <path d="M384 640 C 430 625 480 607 520 612 C 560 585 620 560 700 552 C 660 590 600 620 560 652 C 500 650 440 640 384 640 Z" fill="#e9e3cf" opacity="0.32"/>
+
+  <ellipse cx="520" cy="748" rx="660" ry="86" fill="url(#fog)"/>
+
+  <path d="M0 892 C 126 838 226 802 344 812 C 474 823 562 730 690 742 C 802 753 900 842 1014 820 C 1112 801 1160 852 1200 872 L1200 1170 L0 1170 Z" fill="url(#mid)"/>
+  <path d="M344 812 C 420 790 480 764 540 756 C 590 744 640 738 690 742" fill="none" stroke="#b7cdb6" stroke-width="3" opacity="0.35" stroke-linecap="round"/>
+
+  <ellipse cx="760" cy="902" rx="510" ry="62" fill="url(#fog)" opacity="0.8"/>
+
+  <path d="M0 1088 C 180 1004 300 1022 432 1042 C 590 1068 722 932 872 950 C 1000 966 1082 1042 1200 1022 L1200 1500 L0 1500 Z" fill="url(#near)"/>
+  <path d="M432 1042 C 540 990 640 958 760 950 C 800 947 838 948 872 950" fill="none" stroke="#9ebfab" stroke-width="3" opacity="0.24" stroke-linecap="round"/>
+
+  <g opacity="0.16" fill="#fff4e4">
+    <ellipse cx="880" cy="1238" rx="19" ry="12"/>
+    <ellipse cx="898" cy="1213" rx="26" ry="14"/>
+    <ellipse cx="880" cy="1190" rx="15" ry="10"/>
+  </g>
+
+  <path d="M0 1306 C 180 1232 342 1244 522 1282 C 700 1322 862 1202 1034 1218 C 1122 1226 1172 1252 1200 1264 L1200 1500 L0 1500 Z" fill="url(#front)"/>
+
+  <g>
+    <path d="M848 1318 L848 1282 L836 1282 L881 1244 L926 1282 L914 1282 L914 1318 Z" fill="#1a2f28"/>
+    <rect x="897" y="1250" width="12" height="24" fill="#1a2f28"/>
+    <rect x="866" y="1291" width="17" height="21" rx="2" fill="#ffc978"/>
+    <rect x="887" y="1291" width="10" height="21" rx="1" fill="#e9a85c" opacity="0.7"/>
+  </g>
+
+  <g fill="#0f1f1a">
+    <path d="M118 1356 L118 1326 L82 1326 L146 1216 L210 1326 L174 1326 L174 1356 Z"/>
+    <path d="M232 1388 L232 1362 L204 1362 L258 1274 L312 1362 L284 1362 L284 1388 Z" opacity="0.94"/>
+    <path d="M52 1404 L52 1380 L28 1380 L76 1306 L124 1380 L100 1380 L100 1404 Z" opacity="0.96"/>
+    <rect x="138" y="1346" width="16" height="36"/>
+    <rect x="249" y="1380" width="13" height="28"/>
+    <rect x="67" y="1396" width="13" height="26"/>
+  </g>
+
+  <rect width="1200" height="1500" filter="url(#grain)" opacity="0.22" style="mix-blend-mode:soft-light" pointer-events="none"/>
+</svg>

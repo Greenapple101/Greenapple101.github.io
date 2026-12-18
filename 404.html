@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>这一页走丢了 · 拾藏</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f3eee4">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('shicang:theme');
+        var theme = saved === 'light' || saved === 'dark' ? saved : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      background-image: radial-gradient(50% 40% at 85% 0%, var(--accent-soft) 0%, transparent 65%), radial-gradient(36% 30% at 0% 100%, rgba(47, 90, 75, 0.09) 0%, transparent 70%);
+      background-repeat: no-repeat;
+    }
+    .nf {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 24px 64px;
+      text-align: center;
+    }
+    .nf-mark {
+      width: 54px;
+      height: 54px;
+      margin-bottom: 22px;
+      border-radius: 16px;
+      box-shadow: 0 10px 24px -10px rgba(197, 85, 50, 0.55);
+    }
+    .nf-eyebrow {
+      margin: 0 0 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.26em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .nf-code {
+      margin: 0;
+      font-family: var(--font-latin);
+      font-size: clamp(92px, 19vw, 174px);
+      font-style: italic;
+      font-weight: 600;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      color: var(--accent);
+    }
+    .nf h1 {
+      margin: 20px 0 0;
+      font-family: var(--font-serif);
+      font-size: clamp(27px, 4.2vw, 38px);
+      font-weight: 800;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+    .nf p {
+      max-width: 30em;
+      margin: 13px 0 30px;
+      font-size: 14.5px;
+      line-height: 1.9;
+      color: var(--ink-2);
+    }
+    .nf-foot {
+      padding: 0 24px 28px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="nf">
+    <img class="nf-mark" src="/assets/favicon.svg" width="54" height="54" alt="">
+    <p class="nf-eyebrow">LOST, BUT NOT FAR</p>
+    <p class="nf-code" aria-hidden="true">404</p>
+    <h1>这一页走丢了</h1>
+    <p>可能链接写错了，或者它已经被收进别的地方。不妨回收藏柜里逛逛，那里还有不少好东西。</p>
+    <a class="btn btn-primary" href="/">回到首页 <span aria-hidden="true">↗</span></a>
+  </main>
+  <p class="nf-foot">拾藏 · 图片与网址的小小收藏柜</p>
+</body>
+</html>

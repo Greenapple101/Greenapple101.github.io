@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Disallow: /edit.html
