@@ -1,5 +1,13 @@
 [
   {
+    "id": "l-mxst5j95-2ef272",
+    "title": "Archlinux",
+    "url": "https://archlinux.org/download",
+    "description": "",
+    "category": "系统",
+    "date": "2026-12-18"
+  },
+  {
     "id": "l-mxst4qim-b63460",
     "title": "centos",
     "url": "https://centos.org/",
