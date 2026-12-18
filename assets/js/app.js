@@ -28,6 +28,7 @@
     links: [],
     q: '',
     category: null,
+    categoryOrder: [],
     editingId: null,
     busy: false,
     pendingDelete: null,
@@ -171,11 +172,17 @@
   }
 
   function categoriesInUse() {
-    const result = [];
+    const present = [];
     state.links.forEach((link) => {
-      if (!result.includes(link.category)) result.push(link.category);
+      if (!present.includes(link.category)) present.push(link.category);
     });
-    return result;
+    // Keep tabs stable: existing categories keep their order, new ones are appended at the end.
+    const ordered = state.categoryOrder.filter((category) => present.includes(category));
+    present.forEach((category) => {
+      if (!ordered.includes(category)) ordered.push(category);
+    });
+    state.categoryOrder = ordered;
+    return ordered;
   }
 
   function filteredLinks() {
