@@ -2,7 +2,7 @@
   "name": "shicang-links-api",
   "version": "1.0.0",
   "private": true,
-  "description": "Tiny serverless API for the 拾藏 link collection",
+  "description": "Tiny serverless API for the link collection",
   "engines": {
     "node": ">=18"
   }

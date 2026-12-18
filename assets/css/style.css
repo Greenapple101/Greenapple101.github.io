@@ -1,5 +1,5 @@
 /* ==========================================================================
-   拾藏 · 网址收藏 — minimal styles
+   网址收藏 — minimal styles
    ========================================================================== */
 
 :root {
@@ -153,28 +153,9 @@ button {
 .header-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
   height: 64px;
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--ink);
-  border-radius: 6px;
-}
-
-.brand-mark {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
 }
 
 /* ---------- buttons ---------- */
@@ -865,10 +846,6 @@ button {
 
   .header-inner {
     height: 58px;
-  }
-
-  .brand {
-    font-size: 16px;
   }
 
   .btn-add {

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   拾藏
+   网址收藏
    - Reads/writes links through the tiny Netlify API (API_BASE).
    - No token or account is handled in the browser.
    - If the API is temporarily unreachable, the list falls back to the
@@ -17,7 +17,6 @@
   const DEFAULT_CATEGORY = '未分类';
   const NEW_CATEGORY = '__create_new_category__';
   const DEFAULT_SITE = {
-    title: '拾藏',
     description: '一些常用的网址，随手存在这里，也分享给你。',
     footer: '收藏是给未来的自己留的线索。',
     owner: 'Greenapple101'
@@ -165,7 +164,6 @@
         node.textContent = state.site[key];
       });
     });
-    document.title = state.site.title;
     const meta = document.querySelector('meta[name="description"]');
     if (meta) meta.setAttribute('content', state.site.description);
     ui.year.textContent = String(new Date().getFullYear());
@@ -260,7 +258,7 @@
   }
 
   function showLoadError(error) {
-    if (window.console && console.error) console.error('[拾藏] 收藏数据加载失败', error);
+    if (window.console && console.error) console.error('[links] 收藏数据加载失败', error);
     ui.linkList.hidden = true;
     ui.empty.hidden = true;
     ui.loadError.hidden = false;

@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * 拾藏 · 网址收藏 API (Netlify Function, also reachable at /api/links via netlify.toml)
+ * 网址收藏 API (Netlify Function, also reachable at /api/links via netlify.toml)
  *
  * GET    /api/links           读取全部网址
  * POST   /api/links           新增 { url, title?, description? }
