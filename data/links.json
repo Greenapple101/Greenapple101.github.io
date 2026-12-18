@@ -1,5 +1,13 @@
 [
   {
+    "id": "l-mxsrn382-312cb8",
+    "title": "分类测试（稍后删除）",
+    "url": "https://example.com/category-test",
+    "description": "临时分类测试",
+    "category": "临时分类",
+    "date": "2026-12-18"
+  },
+  {
     "id": "l-mxsr1tlw-6b881a",
     "title": "Yandex",
     "url": "https://yandex.com/",
