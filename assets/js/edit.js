@@ -142,7 +142,10 @@
     try {
       response = await fetch('https://api.github.com' + path, init);
     } catch (networkError) {
-      throw createError('network', { isNetwork: true });
+      throw createError('network', {
+        isNetwork: true,
+        friendly: '连不上 GitHub API。请检查网络后再试；如果还是不行，可能是当前网络或浏览器拦截了这个跨域请求（例如本机 hosts 把 api.github.com 指向了 127.0.0.1）。换用手机流量或其他设备打开管理页通常可以解决，网站本身不受影响。'
+      });
     }
 
     if (response.status === 204) return null;
