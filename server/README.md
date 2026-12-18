@@ -45,7 +45,7 @@ server/
 命令行设置示例（已配置好，一般不用再动）：
 
 ```powershell
-cd shicang-site/server
+cd "E:\网址收藏\server"
 netlify env:set GITHUB_TOKEN <你的令牌> --secret --context production --force
 netlify deploy --prod
 ```

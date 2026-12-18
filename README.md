@@ -90,7 +90,7 @@ GitHub 仓库 data/links.json（每次增删改一次提交）
 ## 四、项目结构
 
 ```
-shicang-site/
+网址收藏/
 ├── index.html                 极简首页（列表 + 搜索 + 添加/编辑/删除弹窗）
 ├── 404.html
 ├── data/
@@ -122,7 +122,7 @@ shicang-site/
 页面用 `fetch()` 读取数据，不能直接双击 `index.html`，需要起一个本地静态服务器：
 
 ```powershell
-cd shicang-site
+cd "E:\网址收藏"
 python -m http.server 8080
 ```
 
