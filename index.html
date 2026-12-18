@@ -1,230 +1,136 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>拾藏 · 把喜欢的，收进来。</title>
-  <meta name="description" content="拾藏，一个放着喜欢的图片和舍不得删的网址的小小收藏柜。不追热点，只留真心喜欢的。">
+  <title>拾藏 · 网址收藏</title>
+  <meta name="description" content="一些常用的网址，随手存在这里，也分享给你。">
   <meta name="author" content="Greenapple101">
-  <meta name="theme-color" content="#f3eee4">
+  <meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://greenapple101.github.io/">
-  <meta property="og:site_name" content="拾藏">
-  <meta property="og:title" content="拾藏 · 把喜欢的，收进来。">
-  <meta property="og:description" content="一个放着喜欢的图片和舍不得删的网址的小小收藏柜。">
-  <meta property="og:image" content="https://greenapple101.github.io/assets/og.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="拾藏：把喜欢的，收进来。">
+  <meta property="og:title" content="拾藏 · 网址收藏">
+  <meta property="og:description" content="一些常用的网址，随手存在这里，也分享给你。">
   <meta property="og:locale" content="zh_CN">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="拾藏 · 把喜欢的，收进来。">
-  <meta name="twitter:description" content="一个放着喜欢的图片和舍不得删的网址的小小收藏柜。">
-  <meta name="twitter:image" content="https://greenapple101.github.io/assets/og.png">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-  <script>
-    (function () {
-      try {
-        var saved = localStorage.getItem('shicang:theme');
-        var theme = saved === 'light' || saved === 'dark' ? saved : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        document.documentElement.setAttribute('data-theme', theme);
-      } catch (error) {}
-    })();
-  </script>
-  <link rel="stylesheet" href="assets/css/base.css">
-  <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="stylesheet" href="assets/css/style.css">
 </head>
-<body class="site-body">
-  <a class="skip-link" href="#collection">跳到收藏列表</a>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
 
-  <header class="site-header" id="top">
-    <div class="header-inner">
-      <a class="brand" href="index.html" aria-label="拾藏 · 回到首页">
-        <img class="brand-mark" src="assets/favicon.svg" width="34" height="34" alt="">
-        <span class="brand-text">
-          <span class="brand-cn" data-site="title">拾藏</span>
-          <span class="brand-latin" data-site="latin">SHICANG</span>
-        </span>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./" aria-label="拾藏 · 首页">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span data-site="title">拾藏</span>
       </a>
-      <nav class="header-actions" aria-label="站点导航">
-        <a class="nav-link" href="#collection">收藏</a>
-        <button class="theme-toggle icon-btn" type="button" aria-label="切换深浅色模式" title="切换深浅色模式">
-          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14.2A9 9 0 1 1 9.8 3.2a7 7 0 0 0 11 11Z"/></svg>
-          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6 6.2 6.2M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
-        </button>
-        <a class="nav-link" href="edit.html" aria-label="管理收藏" title="管理收藏">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.5" r="1.1" fill="currentColor" stroke="none"/></svg>
-          <span>管理</span>
-        </a>
-      </nav>
+      <button class="btn btn-add" id="addBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        添加网址
+      </button>
     </div>
   </header>
 
-  <main id="main">
-    <!-- ================= Hero ================= -->
-    <section class="hero" aria-labelledby="heroTitle">
-      <div class="hero-inner">
-        <div class="hero-copy">
-          <p class="hero-kicker"><span class="kicker-line" aria-hidden="true"></span><span data-site="kicker">我的小小收藏柜</span></p>
-          <h1 class="hero-title" id="heroTitle"><span data-site="heroLead">把喜欢的，</span><em data-site="heroAccent">收进来。</em></h1>
-          <p class="hero-desc" data-site="description">这里放着一些打动我的图片，和一些舍不得删的网址。不追热点，只留真心喜欢的；慢慢攒，随时来看看。</p>
-          <div class="hero-cta">
-            <a class="btn btn-primary" href="#collection" data-jump="image">看看图片 <span class="btn-arrow" aria-hidden="true">↘</span></a>
-            <a class="btn btn-ghost" href="#collection" data-jump="link">逛逛网址 <span class="btn-arrow" aria-hidden="true">↘</span></a>
-          </div>
-          <div class="hero-stats" id="heroStats" aria-live="polite">
-            <span class="stat">正在整理收藏…</span>
-          </div>
-        </div>
-
-        <div class="hero-art" aria-hidden="true">
-          <span class="hero-blob"></span>
-          <span class="hero-dots"></span>
-          <span class="hero-ring"></span>
-
-          <figure class="polaroid p1">
-            <img src="assets/images/orange-sea.svg" alt="" width="1600" height="1000">
-            <figcaption>橘子海的傍晚</figcaption>
-          </figure>
-          <figure class="polaroid p2">
-            <img src="assets/images/morning-hills.svg" alt="" width="1200" height="1500">
-            <figcaption>晨雾山谷</figcaption>
-          </figure>
-          <figure class="polaroid p3">
-            <img src="assets/images/bauhaus-shapes.svg" alt="" width="1200" height="1200">
-            <figcaption>几何练习</figcaption>
-          </figure>
-
-          <span class="tape tape-a"></span>
-          <span class="tape tape-b"></span>
-          <span class="tape tape-c"></span>
-
-          <span class="hero-stamp"><span>慢慢<br>收集</span></span>
-
-          <svg class="hero-scribble" viewBox="0 0 140 96" fill="none">
-            <text x="2" y="22" font-family="Segoe Print, Bradley Hand, cursive" font-size="17" font-style="italic" fill="currentColor">little things</text>
-            <path d="M14 38 C 40 78 92 84 122 54" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M108 56 L 123 53 L 120 38" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-      </div>
+  <main class="wrap" id="main">
+    <section class="intro" aria-labelledby="pageTitle">
+      <h1 id="pageTitle" data-site="heading">网址收藏</h1>
+      <p data-site="description">一些常用的网址，随手存在这里，也分享给你。</p>
     </section>
 
-    <!-- ================= Collection ================= -->
-    <section class="collection" id="collection" aria-labelledby="collectionTitle">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">THE COLLECTION</p>
-          <h2 id="collectionTitle">收藏柜</h2>
-        </div>
-        <p class="section-note">图片会说话，网址留着慢慢逛。</p>
+    <section class="links" aria-label="网址列表">
+      <div class="list-bar">
+        <span class="count" id="count" aria-live="polite">正在加载…</span>
+        <label class="search" for="searchInput">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          <span class="sr-only">搜索网址</span>
+          <input id="searchInput" type="search" placeholder="搜索" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        </label>
       </div>
 
-      <div class="toolbar" role="search" aria-label="筛选收藏">
-        <div class="toolbar-row">
-          <div class="type-tabs" role="tablist" aria-label="按类型筛选">
-            <button class="type-tab is-active" type="button" role="tab" aria-selected="true" data-type="all">全部 <span class="tab-count" data-count="all">0</span></button>
-            <button class="type-tab" type="button" role="tab" aria-selected="false" data-type="image">图片 <span class="tab-count" data-count="image">0</span></button>
-            <button class="type-tab" type="button" role="tab" aria-selected="false" data-type="link">网址 <span class="tab-count" data-count="link">0</span></button>
-          </div>
-          <label class="search-box" for="searchInput">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
-            <span class="sr-only">搜索收藏</span>
-            <input id="searchInput" type="search" placeholder="搜索标题、标签或网址…" autocomplete="off" spellcheck="false" enterkeyhint="search">
-            <button class="search-clear" id="searchClear" type="button" aria-label="清空搜索" hidden>×</button>
-          </label>
-        </div>
-        <div class="toolbar-row toolbar-row-bottom">
-          <div class="tag-filter-wrap">
-            <span class="tag-filter-label" aria-hidden="true">标签</span>
-            <div class="tag-filter" id="tagFilter" aria-label="按标签筛选"></div>
-          </div>
-          <p class="result-count" id="resultCount" aria-live="polite"></p>
-        </div>
+      <ol class="link-list" id="linkList" aria-live="polite">
+        <li class="loading">正在加载…</li>
+      </ol>
+      <div class="empty" id="empty" hidden></div>
+      <div class="empty" id="loadError" hidden>
+        <strong>网址没有加载出来</strong>
+        <span>可能是网络不太稳定，稍后再试一次吧。</span>
+        <button class="btn btn-plain" id="retryBtn" type="button">重新加载</button>
       </div>
-
-      <div id="grid" class="masonry" aria-live="polite" aria-busy="true"></div>
-
-      <div id="emptyState" class="empty-state" hidden>
-        <div class="empty-art" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/><path d="M8 10.5h5M10.5 8v5"/></svg>
-        </div>
-        <h3>这一格还是空的</h3>
-        <p>换个关键词、标签或类型试试看，也可以清空筛选重新逛逛。</p>
-        <button class="btn btn-primary" id="resetFilters" type="button">清空筛选</button>
-      </div>
-
-      <div id="gridError" class="empty-state" hidden>
-        <div class="empty-art" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 9.5v4.4"/><circle cx="12" cy="16.6" r=".8" fill="currentColor" stroke="none"/></svg>
-        </div>
-        <h3>收藏没有加载出来</h3>
-        <p>可能是网络开了小差，或者数据文件还没准备好。稍等一会儿再试一次吧。</p>
-        <button class="btn btn-primary" id="retryLoad" type="button">重新加载</button>
-      </div>
-
       <noscript>
-        <p class="noscript">这个收藏柜需要启用 JavaScript 才能显示，请打开后再来看看。</p>
+        <p class="noscript">需要启用 JavaScript 才能显示网址列表，请开启后再刷新。</p>
       </noscript>
-    </section>
-
-    <!-- ================= Quote ================= -->
-    <section class="quote-band" aria-label="站点寄语">
-      <div class="quote-inner">
-        <p class="eyebrow">A NOTE TO MYSELF</p>
-        <blockquote><span class="quote-mark" aria-hidden="true">“</span><span data-site="footer">收藏是给未来的自己留的线索。</span><span class="quote-mark" aria-hidden="true">”</span></blockquote>
-        <p class="quote-by">— <span data-site="owner">Greenapple101</span></p>
-      </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="footer-inner">
-      <div class="footer-brand">
-        <img class="footer-mark" src="assets/favicon.svg" width="24" height="24" alt="">
-        <span class="footer-name" data-site="title">拾藏</span>
-        <span class="footer-copy">图片与网址的小小收藏柜</span>
-      </div>
-      <div class="footer-meta">
-        <span>© <span id="year">2026</span> <span data-site="owner">Greenapple101</span></span>
-        <span class="dot" aria-hidden="true">·</span>
-        <span>由 <span data-site="owner">Greenapple101</span> 收藏与维护</span>
-      </div>
+    <div class="wrap footer-inner">
+      <span>© <span id="year">2026</span> <span data-site="owner">Greenapple101</span></span>
+      <span class="footer-right">
+        <span class="footer-note" data-site="footer">收藏是给未来的自己留的线索。</span>
+        <button class="text-btn" id="clearToken" type="button" hidden>退出添加模式</button>
+      </span>
     </div>
   </footer>
 
-  <!-- ================= Lightbox ================= -->
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle" aria-describedby="lightboxDesc" hidden>
-    <div class="lightbox-backdrop" data-lb-close></div>
-    <div class="lightbox-shell">
-      <figure class="lightbox-stage" id="lightboxStage">
-        <img id="lightboxImg" alt="">
-        <button class="lb-nav lb-prev" id="lightboxPrev" type="button" aria-label="上一张图片">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>
+  <!-- ================= Add link dialog ================= -->
+  <dialog class="dialog" id="addDialog" aria-labelledby="dialogTitle">
+    <form class="form" id="addForm" novalidate>
+      <div class="dialog-head">
+        <h2 id="dialogTitle">添加网址</h2>
+        <button class="icon-btn" id="closeDialog" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
-        <button class="lb-nav lb-next" id="lightboxNext" type="button" aria-label="下一张图片">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg>
-        </button>
-      </figure>
-      <aside class="lb-info">
-        <p class="eyebrow" id="lightboxCounter">图片收藏</p>
-        <h2 id="lightboxTitle"></h2>
-        <p class="lb-desc" id="lightboxDesc"></p>
-        <div class="lb-tags tag-list" id="lightboxTags"></div>
-        <time class="lb-date" id="lightboxDate"></time>
-        <div class="lb-actions">
-          <a class="btn btn-primary" id="lightboxLink" href="#" target="_blank" rel="noopener noreferrer" hidden>查看来源 <span aria-hidden="true">↗</span></a>
-          <button class="btn btn-ghost" id="lightboxShare" type="button">复制图片链接</button>
-        </div>
-      </aside>
-      <button class="lb-close icon-btn" id="lightboxClose" type="button" aria-label="关闭大图">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
-    </div>
-  </div>
+      </div>
+      <div class="field">
+        <label for="urlInput">网址</label>
+        <input id="urlInput" type="url" inputmode="url" placeholder="https://example.com" autocomplete="off" spellcheck="false" required>
+      </div>
+      <div class="field">
+        <label for="titleInput">名称 <span>可选</span></label>
+        <input id="titleInput" type="text" maxlength="60" placeholder="留空就用域名" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="descInput">描述 <span>可选</span></label>
+        <textarea id="descInput" rows="2" maxlength="160" placeholder="一句话备注"></textarea>
+      </div>
 
-  <script src="assets/js/shared.js"></script>
-  <script src="assets/js/site.js"></script>
+      <div class="field" id="tokenField" hidden>
+        <label for="tokenInput">GitHub 令牌</label>
+        <input id="tokenInput" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p class="hint">只需要第一次填写。令牌只保存在这个浏览器里，不会上传到网站。</p>
+        <details class="help">
+          <summary>怎么获取令牌？</summary>
+          <ol>
+            <li>用账号 <code>Greenapple101</code> 登录 GitHub，打开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">新建 Fine-grained personal access token</a>。</li>
+            <li>Repository access 选 <code>Only select repositories</code>，只勾 <code>Greenapple101.github.io</code>。</li>
+            <li>Repository permissions → <strong>Contents</strong> 设为 <code>Read and write</code>，然后生成并复制令牌。</li>
+          </ol>
+        </details>
+      </div>
+
+      <p class="error" id="formError" role="alert" hidden></p>
+      <div class="dialog-foot">
+        <button class="btn btn-plain" id="cancelDialog" type="button">取消</button>
+        <button class="btn btn-dark" id="saveBtn" type="submit">添加</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ================= Delete confirm dialog ================= -->
+  <dialog class="dialog dialog-small" id="confirmDialog" aria-labelledby="confirmTitle">
+    <div class="confirm-body">
+      <h2 id="confirmTitle">删除这个网址？</h2>
+      <p id="confirmText"></p>
+      <p class="error" id="confirmError" role="alert" hidden></p>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn btn-plain" id="confirmCancel" type="button">取消</button>
+      <button class="btn btn-danger" id="confirmDelete" type="button">删除</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/app.js"></script>
 </body>
 </html>

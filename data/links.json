@@ -1,0 +1,51 @@
+[
+  {
+    "id": "github",
+    "title": "GitHub",
+    "url": "https://github.com",
+    "description": "全世界最大的代码仓库，我的小站也住在这里。",
+    "date": "2026-12-17"
+  },
+  {
+    "id": "unsplash",
+    "title": "Unsplash",
+    "url": "https://unsplash.com",
+    "description": "免费高质量图片素材，找封面和灵感的好去处。",
+    "date": "2026-12-15"
+  },
+  {
+    "id": "coolors",
+    "title": "Coolors",
+    "url": "https://coolors.co",
+    "description": "几秒钟生成一套配色，选择困难症的救星。",
+    "date": "2026-12-11"
+  },
+  {
+    "id": "excalidraw",
+    "title": "Excalidraw",
+    "url": "https://excalidraw.com",
+    "description": "打开就能画的手绘风白板，随手画个草图很方便。",
+    "date": "2026-12-08"
+  },
+  {
+    "id": "are-na",
+    "title": "Are.na",
+    "url": "https://www.are.na",
+    "description": "安静地收藏灵感、资料和还没成形的念头。",
+    "date": "2026-12-04"
+  },
+  {
+    "id": "photopea",
+    "title": "Photopea",
+    "url": "https://www.photopea.com",
+    "description": "在线版 Photoshop，没装软件也能应个急、修修图。",
+    "date": "2026-11-30"
+  },
+  {
+    "id": "marginalian",
+    "title": "The Marginalian",
+    "url": "https://www.themarginalian.org",
+    "description": "关于书、艺术和如何好好生活的长期主义博客。",
+    "date": "2026-11-30"
+  }
+]
