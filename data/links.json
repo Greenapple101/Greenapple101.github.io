@@ -1,12 +1,5 @@
 [
   {
-    "id": "l-mxspglzf-eej7",
-    "title": "上线测试网址（稍后删除）",
-    "url": "https://example.com/live-check",
-    "description": "这是临时验证网址，脚本稍后会自动删除。",
-    "date": "2026-12-18"
-  },
-  {
     "id": "github",
     "title": "GitHub",
     "url": "https://github.com",
