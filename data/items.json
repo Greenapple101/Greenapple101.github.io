@@ -1,17 +1,5 @@
 [
   {
-    "id": "i-mxsosw3j-6rsk",
-    "type": "link",
-    "title": "上线验证链接（稍后删除）",
-    "url": "https://example.com/live-check",
-    "description": "这是临时验证条目，脚本稍后会自动删除。",
-    "tags": [
-      "临时验证",
-      "测试"
-    ],
-    "date": "2026-12-18"
-  },
-  {
     "id": "morning-hills",
     "type": "image",
     "title": "晨雾山谷",
