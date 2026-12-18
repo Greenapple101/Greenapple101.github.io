@@ -1,5 +1,13 @@
 [
   {
+    "id": "l-mxst60n0-2b9729",
+    "title": "kali",
+    "url": "https://www.kali.org/get-kali/",
+    "description": "",
+    "category": "系统",
+    "date": "2026-12-18"
+  },
+  {
     "id": "l-mxst5j95-2ef272",
     "title": "Archlinux",
     "url": "https://archlinux.org/download",
