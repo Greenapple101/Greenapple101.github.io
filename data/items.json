@@ -1,5 +1,18 @@
 [
   {
+    "id": "i-mxsot0hg-5ost",
+    "type": "image",
+    "title": "上线验证图片（稍后删除）",
+    "image": "assets/images/small-mxsosxvbify.png",
+    "width": 640,
+    "height": 480,
+    "description": "这是临时验证图片，脚本稍后会自动删除。",
+    "tags": [
+      "临时验证"
+    ],
+    "date": "2026-12-18"
+  },
+  {
     "id": "i-mxsosw3j-6rsk",
     "type": "link",
     "title": "上线验证链接（稍后删除）",
