@@ -1,6 +1,6 @@
 /* ==========================================================================
-   拾藏 · 网址收藏
-   - Reads/writes links through the tiny Vercel API (API_BASE).
+   拾藏
+   - Reads/writes links through the tiny Netlify API (API_BASE).
    - No token or account is handled in the browser.
    - If the API is temporarily unreachable, the list falls back to the
      read-only data/links.json copy on GitHub Pages.
@@ -14,9 +14,10 @@
     linksFile: 'data/links.json'
   };
   const API_BASE = (window.SHICANG_API_BASE || 'https://shicang-links.netlify.app/api').replace(/\/+$/, '');
+  const DEFAULT_CATEGORY = '未分类';
+  const NEW_CATEGORY = '__create_new_category__';
   const DEFAULT_SITE = {
     title: '拾藏',
-    heading: '网址收藏',
     description: '一些常用的网址，随手存在这里，也分享给你。',
     footer: '收藏是给未来的自己留的线索。',
     owner: 'Greenapple101'
@@ -26,6 +27,7 @@
     site: { ...DEFAULT_SITE },
     links: [],
     q: '',
+    category: null,
     editingId: null,
     busy: false,
     pendingDelete: null,
@@ -37,6 +39,7 @@
     year: $('year'),
     addBtn: $('addBtn'),
     count: $('count'),
+    categoryTabs: $('categoryTabs'),
     searchInput: $('searchInput'),
     linkList: $('linkList'),
     empty: $('empty'),
@@ -49,6 +52,8 @@
     cancelDialog: $('cancelDialog'),
     saveBtn: $('saveBtn'),
     urlInput: $('urlInput'),
+    categoryInput: $('categoryInput'),
+    newCategoryInput: $('newCategoryInput'),
     titleInput: $('titleInput'),
     descInput: $('descInput'),
     formError: $('formError'),
@@ -140,7 +145,8 @@
       seen[id] = true;
       const title = typeof entry.title === 'string' && entry.title.trim() ? entry.title.trim() : (hostOf(url) || '未命名网址');
       const description = typeof entry.description === 'string' ? entry.description.trim() : '';
-      list.push({ id, title, url, description });
+      const category = typeof entry.category === 'string' && entry.category.trim() ? entry.category.trim().slice(0, 16) : DEFAULT_CATEGORY;
+      list.push({ id, title, url, description, category });
     });
     return list;
   }
@@ -158,18 +164,46 @@
         node.textContent = state.site[key];
       });
     });
-    document.title = state.site.title + ' · ' + state.site.heading;
+    document.title = state.site.title;
     const meta = document.querySelector('meta[name="description"]');
     if (meta) meta.setAttribute('content', state.site.description);
     ui.year.textContent = String(new Date().getFullYear());
   }
 
+  function categoriesInUse() {
+    const result = [];
+    state.links.forEach((link) => {
+      if (!result.includes(link.category)) result.push(link.category);
+    });
+    return result;
+  }
+
   function filteredLinks() {
     const q = state.q.trim().toLowerCase();
-    if (!q) return state.links;
     return state.links.filter((link) => {
-      return [link.title, link.description, link.url, hostOf(link.url)].join(' ').toLowerCase().includes(q);
+      if (state.category && link.category !== state.category) return false;
+      if (!q) return true;
+      return [link.title, link.description, link.url, hostOf(link.url), link.category].join(' ').toLowerCase().includes(q);
     });
+  }
+
+  function renderCategoryTabs() {
+    const categories = categoriesInUse();
+    if (state.category && !categories.includes(state.category)) state.category = null;
+
+    if (state.links.length === 0) {
+      ui.categoryTabs.innerHTML = '';
+      ui.categoryTabs.hidden = true;
+      return;
+    }
+
+    ui.categoryTabs.hidden = false;
+    let html = '<button class="category-tab' + (state.category === null ? ' is-active' : '') + '" type="button" data-category="" aria-pressed="' + (state.category === null) + '">全部</button>';
+    categories.forEach((category) => {
+      const active = state.category === category;
+      html += '<button class="category-tab' + (active ? ' is-active' : '') + '" type="button" data-category="' + escapeHtml(category) + '" aria-pressed="' + active + '">' + escapeHtml(category) + '</button>';
+    });
+    ui.categoryTabs.innerHTML = html;
   }
 
   function rowMarkup(link, index) {
@@ -184,6 +218,7 @@
       '<a class="link-anchor" href="' + escapeHtml(link.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + escapeHtml(link.title + '，在新窗口打开 ' + host) + '">',
       '<span class="link-title">' + escapeHtml(link.title) + '</span>',
       showDomain ? '<span class="link-domain">' + escapeHtml(host) + '</span>' : '',
+      '<span class="link-cat">' + escapeHtml(link.category) + '</span>',
       '<span class="link-arrow" aria-hidden="true">↗</span>',
       '</a>',
       link.description ? '<p class="link-desc">' + escapeHtml(link.description) + '</p>' : '',
@@ -197,10 +232,12 @@
   }
 
   function render() {
+    renderCategoryTabs();
     const list = filteredLinks();
     const searching = state.q.trim().length > 0;
+    const filtering = searching || state.category !== null;
 
-    ui.count.textContent = searching ? '找到 ' + list.length + ' 个' : '共 ' + state.links.length + ' 个网址';
+    ui.count.textContent = filtering ? '找到 ' + list.length + ' 个' : '共 ' + state.links.length + ' 个网址';
     ui.linkList.innerHTML = list.map(rowMarkup).join('');
     ui.linkList.hidden = list.length === 0;
     ui.loadError.hidden = true;
@@ -208,7 +245,7 @@
     if (list.length === 0) {
       ui.empty.innerHTML = state.links.length === 0
         ? '<strong>还没有网址</strong><span>点右上角“添加网址”，放进第一个吧。</span>'
-        : '<strong>没有找到匹配的网址</strong><span>换个关键词试试看。</span>';
+        : '<strong>没有找到匹配的网址</strong><span>换个关键词或分类试试看。</span>';
       ui.empty.hidden = false;
     } else {
       ui.empty.hidden = true;
@@ -300,9 +337,23 @@
     ui.saveBtn.disabled = busy;
     ui.closeDialog.disabled = busy;
     ui.cancelDialog.disabled = busy;
-    ui.addForm.querySelectorAll('input, textarea').forEach((node) => { node.disabled = busy; });
+    ui.addForm.querySelectorAll('input, textarea, select').forEach((node) => { node.disabled = busy; });
     ui.saveBtn.textContent = busy ? (label || '正在保存…') : (state.editingId ? '保存修改' : '添加');
     ui.addDialog.setAttribute('aria-busy', busy ? 'true' : 'false');
+  }
+
+  function fillCategoryOptions(selected) {
+    const categories = categoriesInUse();
+    if (!categories.includes(DEFAULT_CATEGORY)) categories.push(DEFAULT_CATEGORY);
+    let html = '';
+    categories.forEach((category) => {
+      html += '<option value="' + escapeHtml(category) + '">' + escapeHtml(category) + '</option>';
+    });
+    html += '<option value="' + NEW_CATEGORY + '">＋ 新建分类…</option>';
+    ui.categoryInput.innerHTML = html;
+    ui.categoryInput.value = categories.includes(selected) ? selected : DEFAULT_CATEGORY;
+    ui.newCategoryInput.value = '';
+    ui.newCategoryInput.hidden = true;
   }
 
   function openAddDialog() {
@@ -312,6 +363,7 @@
     ui.addForm.reset();
     hideFormError();
     ui.dialogTitle.textContent = '添加网址';
+    fillCategoryOptions(state.category || DEFAULT_CATEGORY);
     openDialog(ui.addDialog);
     window.setTimeout(() => { if (!state.busy) ui.urlInput.focus(); }, 40);
   }
@@ -323,6 +375,7 @@
     ui.addForm.reset();
     hideFormError();
     ui.urlInput.value = link.url;
+    fillCategoryOptions(link.category);
     ui.titleInput.value = link.title;
     ui.descInput.value = link.description || '';
     ui.dialogTitle.textContent = '编辑网址';
@@ -342,11 +395,21 @@
     }
     const title = ui.titleInput.value.trim() || hostOf(url) || '新网址';
     const description = ui.descInput.value.trim();
+    let category = ui.categoryInput.value;
+    if (category === NEW_CATEGORY) {
+      category = ui.newCategoryInput.value.trim().slice(0, 16);
+      if (!category) {
+        showFormError('请填写新分类名称，或者选择一个已有分类。');
+        ui.newCategoryInput.focus();
+        return;
+      }
+    }
+    if (!category) category = DEFAULT_CATEGORY;
     const isEdit = !!state.editingId;
 
     setAddBusy(true, '正在保存…');
     try {
-      const payload = { url, title, description };
+      const payload = { url, title, description, category };
       if (isEdit) payload.id = state.editingId;
       const data = await apiRequest(isEdit ? 'PUT' : 'POST', '/links', payload);
       if (!data || !Array.isArray(data.links)) {
@@ -354,6 +417,7 @@
       }
       state.links = normalizeLinks(data.links);
       state.q = '';
+      state.category = null;
       ui.searchInput.value = '';
       if (ui.addDialog.open) closeDialog(ui.addDialog);
       render();
@@ -429,7 +493,15 @@
     });
     ui.closeDialog.addEventListener('click', () => { if (!state.busy && ui.addDialog.open) closeDialog(ui.addDialog); });
     ui.cancelDialog.addEventListener('click', () => { if (!state.busy && ui.addDialog.open) closeDialog(ui.addDialog); });
-    ['urlInput', 'titleInput', 'descInput'].forEach((key) => ui[key].addEventListener('input', hideFormError));
+    ['urlInput', 'titleInput', 'descInput', 'newCategoryInput'].forEach((key) => ui[key].addEventListener('input', hideFormError));
+
+    ui.categoryInput.addEventListener('change', () => {
+      const isNew = ui.categoryInput.value === NEW_CATEGORY;
+      ui.newCategoryInput.hidden = !isNew;
+      if (isNew) ui.newCategoryInput.focus();
+      else ui.newCategoryInput.value = '';
+      hideFormError();
+    });
 
     ui.addDialog.addEventListener('cancel', (event) => { if (state.busy) event.preventDefault(); });
     ui.addDialog.addEventListener('close', () => {
@@ -437,6 +509,8 @@
       hideFormError();
       state.editingId = null;
       ui.dialogTitle.textContent = '添加网址';
+      ui.newCategoryInput.value = '';
+      ui.newCategoryInput.hidden = true;
       if (!state.busy) ui.saveBtn.textContent = '添加';
     });
     ui.addDialog.addEventListener('click', (event) => {
@@ -445,6 +519,15 @@
 
     ui.searchInput.addEventListener('input', () => {
       state.q = ui.searchInput.value;
+      render();
+    });
+
+    ui.categoryTabs.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-category]');
+      if (!button) return;
+      state.category = button.getAttribute('data-category') || null;
+      state.q = '';
+      ui.searchInput.value = '';
       render();
     });
 

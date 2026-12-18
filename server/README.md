@@ -1,6 +1,6 @@
 # 拾藏 · 小后端（Netlify Functions）
 
-首页的**添加、编辑、删除、搜索**都通过这个很小的 API 完成。它负责保管 GitHub 写入令牌，浏览器里**不出现任何令牌或登录**。
+首页的**添加、编辑、删除、分类筛选、搜索**都通过这个很小的 API 完成。它负责保管 GitHub 写入令牌，浏览器里**不出现任何令牌或登录**。
 
 - 线上地址：<https://shicang-links.netlify.app>
 - 健康检查：<https://shicang-links.netlify.app/api/health>
@@ -11,12 +11,14 @@
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/links` | 读取全部网址 |
-| POST | `/api/links` | 新增：`{ "url": "...", "title": "可选", "description": "可选" }` |
-| PUT | `/api/links` | 编辑：`{ "id": "...", "url": "...", "title": "...", "description": "..." }` |
+| POST | `/api/links` | 新增：`{ "url": "...", "title": "可选", "description": "可选", "category": "可选，默认 未分类" }` |
+| PUT | `/api/links` | 编辑：`{ "id": "...", "url": "...", "title": "...", "description": "...", "category": "..." }` |
 | DELETE | `/api/links?id=...` | 删除 |
 | GET | `/api/health` | 健康检查（不返回任何密钥） |
 
 `netlify.toml` 把 `/api/*` 重写到 `/.netlify/functions/*`。写操作会直接提交到仓库的 `data/links.json`（GitHub Contents API），因此有版本记录，也能随时回滚。`data/links.json` 同时作为 GitHub Pages 上的静态备份：API 暂时不可用时首页仍能显示最近一次同步的内容。
+
+`category` 为单个分类名称（最多 16 个字符，留空存为“未分类”）；`title` 仍可省略（自动用域名）。
 
 ## 文件
 

@@ -238,23 +238,51 @@ button {
 /* ---------- intro ---------- */
 
 .intro {
-  padding: 58px 0 32px;
-}
-
-.intro h1 {
-  margin: 0;
-  font-size: clamp(30px, 4.2vw, 38px);
-  font-weight: 700;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
+  padding: 44px 0 26px;
 }
 
 .intro p {
   max-width: 36em;
-  margin: 11px 0 0;
+  margin: 0;
   font-size: 14.5px;
   line-height: 1.8;
   color: var(--ink-2);
+}
+
+/* ---------- category tabs ---------- */
+
+.category-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.category-tab {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 5px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.5;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.category-tab:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.category-tab.is-active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
 }
 
 /* ---------- list bar ---------- */
@@ -384,6 +412,18 @@ button {
   line-height: 1.5;
   color: var(--muted);
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-cat {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.55;
   white-space: nowrap;
 }
 
@@ -650,12 +690,32 @@ button {
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+.field select {
+  display: block;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  outline: none;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#newCategoryInput {
+  margin-top: 8px;
+}
+
 .field textarea {
   min-height: 66px;
   resize: vertical;
 }
 
 .field input:focus,
+.field select:focus,
 .field textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
@@ -668,6 +728,7 @@ button {
 }
 
 .field input:disabled,
+.field select:disabled,
 .field textarea:disabled {
   opacity: 0.6;
 }
@@ -816,15 +877,21 @@ button {
   }
 
   .intro {
-    padding: 38px 0 24px;
-  }
-
-  .intro h1 {
-    font-size: 29px;
+    padding: 30px 0 20px;
   }
 
   .intro p {
     font-size: 14px;
+  }
+
+  .category-tabs {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .category-tab {
+    padding: 4px 12px;
+    font-size: 12.5px;
   }
 
   .search {
@@ -852,6 +919,10 @@ button {
 
   .link-domain {
     font-size: 11.5px;
+  }
+
+  .link-cat {
+    font-size: 11px;
   }
 
   .link-desc {

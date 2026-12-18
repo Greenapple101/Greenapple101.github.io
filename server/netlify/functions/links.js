@@ -146,6 +146,10 @@ function normalizeDescription(value) {
   return cleanText(value, 200);
 }
 
+function normalizeCategory(value) {
+  return cleanText(value, 16) || '未分类';
+}
+
 function todayISO() {
   return new Date(Date.now() + ASIA_SHANGHAI_OFFSET_MS).toISOString().slice(0, 10);
 }
@@ -254,13 +258,14 @@ async function createLink(payload) {
   if (!url) throw new ApiError(400, 'invalid_url', '请填写有效的网址，例如 https://example.com。');
   const title = normalizeTitle(payload.title, url);
   const description = normalizeDescription(payload.description);
+  const category = normalizeCategory(payload.category);
 
   return mutateWithRetry((list) => {
     if (list.length >= MAX_LINKS) throw new ApiError(413, 'too_many_links', '收藏数量已达上限，无法继续添加。');
     if (list.some((item) => item && normalizeUrl(item.url) === url)) {
       throw new ApiError(409, 'duplicate', '这个网址已经收藏过了。');
     }
-    const item = { id: makeId(), title, url, description, date: todayISO() };
+    const item = { id: makeId(), title, url, description, category, date: todayISO() };
     return { links: [item, ...list], item, message: '添加网址：' + title };
   });
 }
@@ -272,6 +277,7 @@ async function updateLink(payload) {
   if (!url) throw new ApiError(400, 'invalid_url', '请填写有效的网址，例如 https://example.com。');
   const title = normalizeTitle(payload.title, url);
   const description = normalizeDescription(payload.description);
+  const category = normalizeCategory(payload.category);
 
   return mutateWithRetry((list) => {
     const index = list.findIndex((item) => item && String(item.id) === id);
@@ -279,7 +285,7 @@ async function updateLink(payload) {
     if (list.some((item, i) => i !== index && item && normalizeUrl(item.url) === url)) {
       throw new ApiError(409, 'duplicate', '这个网址已经收藏过了。');
     }
-    const updated = { ...list[index], title, url, description };
+    const updated = { ...list[index], title, url, description, category };
     const next = list.slice();
     next[index] = updated;
     return { links: next, item: updated, message: '编辑网址：' + title };
