@@ -274,7 +274,8 @@
     "description": "浏览器",
     "category": "搜索",
     "date": "2026-12-18",
-    "needVpn": false
+    "needVpn": true,
+    "favorite": false
   },
   {
     "id": "github",
