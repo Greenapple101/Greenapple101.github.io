@@ -16,6 +16,7 @@
   const API_BASE = (window.SHICANG_API_BASE || 'https://shicang-links.netlify.app/api').replace(/\/+$/, '');
   const DEFAULT_CATEGORY = '未分类';
   const NEW_CATEGORY = '__create_new_category__';
+  const FAVORITE_CATEGORY = '__favorite__';
   const DEFAULT_SITE = {
     description: '一些常用的网址，随手存在这里，也分享给你。',
     footer: '收藏是给未来的自己留的线索。',
@@ -31,6 +32,7 @@
     editingId: null,
     busy: false,
     pendingDelete: null,
+    selectedIds: new Set(),
     toastTimer: null
   };
 
@@ -63,6 +65,13 @@
     confirmError: $('confirmError'),
     confirmCancel: $('confirmCancel'),
     confirmDelete: $('confirmDelete'),
+    bulkBar: $('bulkBar'),
+    bulkCount: $('bulkCount'),
+    selectAll: $('selectAll'),
+    bulkFav: $('bulkFav'),
+    bulkUnfav: $('bulkUnfav'),
+    bulkDelete: $('bulkDelete'),
+    bulkClear: $('bulkClear'),
     toast: $('toast')
   };
 
@@ -101,30 +110,6 @@
     } catch (error) {
       return '';
     }
-  }
-
-  const PALETTES = [
-    ['#8f462b', '#dd8a5c'],
-    ['#2c587e', '#67a5d2'],
-    ['#2d6552', '#70b596'],
-    ['#574386', '#a183d4'],
-    ['#7d5d29', '#d2a24f'],
-    ['#833c53', '#d47792'],
-    ['#2a5d6d', '#64b1c6'],
-    ['#6f5340', '#bb8e6d']
-  ];
-
-  function paletteFor(text) {
-    let hash = 0;
-    const value = String(text || '');
-    for (let i = 0; i < value.length; i += 1) hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
-    return PALETTES[hash % PALETTES.length];
-  }
-
-  function monogramFor(host) {
-    const clean = String(host || '').replace(/^www\./i, '');
-    const match = clean.match(/[a-z0-9\u4e00-\u9fff]/i);
-    return match ? match[0].toUpperCase() : '↗';
   }
 
   function openDialog(dialog) {
@@ -171,7 +156,7 @@
       const title = typeof entry.title === 'string' && entry.title.trim() ? entry.title.trim() : (hostOf(url) || '未命名网址');
       const description = typeof entry.description === 'string' ? entry.description.trim() : '';
       const category = typeof entry.category === 'string' && entry.category.trim() ? entry.category.trim().slice(0, 16) : DEFAULT_CATEGORY;
-      list.push({ id, title, url, description, category });
+      list.push({ id, title, url, description, category, favorite: entry.favorite === true });
     });
     return list;
   }
@@ -211,7 +196,9 @@
   function filteredLinks() {
     const q = state.q.trim().toLowerCase();
     return state.links.filter((link) => {
-      if (state.category && link.category !== state.category) return false;
+      if (state.category === FAVORITE_CATEGORY) {
+        if (!link.favorite) return false;
+      } else if (state.category && link.category !== state.category) return false;
       if (!q) return true;
       return [link.title, link.description, link.url, hostOf(link.url), link.category].join(' ').toLowerCase().includes(q);
     });
@@ -219,7 +206,7 @@
 
   function renderCategoryTabs() {
     const categories = categoriesInUse();
-    if (state.category && !categories.includes(state.category)) state.category = null;
+    if (state.category && state.category !== FAVORITE_CATEGORY && !categories.includes(state.category)) state.category = null;
 
     const counts = {};
     state.links.forEach((link) => { counts[link.category] = (counts[link.category] || 0) + 1; });
@@ -231,55 +218,78 @@
       html += '<button class="category-item' + (active ? ' is-active' : '') + '" type="button" data-category="' + escapeHtml(category) + '" aria-pressed="' + active + '">' +
         '<span class="category-name">' + escapeHtml(category) + '</span><span class="category-count">' + (counts[category] || 0) + '</span></button>';
     });
+    const favActive = state.category === FAVORITE_CATEGORY;
+    const favCount = state.links.filter((link) => link.favorite).length;
+    html += '<button class="category-item category-item-fav' + (favActive ? ' is-active' : '') + '" type="button" data-category="' + FAVORITE_CATEGORY + '" aria-pressed="' + favActive + '">' +
+      '<span class="category-name">★ 收藏</span><span class="category-count">' + favCount + '</span></button>';
     ui.categoryTabs.innerHTML = html;
   }
 
-  function cardMarkup(link) {
+  function rowMarkup(link) {
     const host = hostOf(link.url) || link.url;
-    const palette = paletteFor(host);
-    const glyph = monogramFor(host);
     const id = escapeHtml(link.id);
-    const labelSuffix = '：' + link.title;
+    const title = escapeHtml(link.title);
+    const selected = state.selectedIds.has(link.id);
+    const fav = !!link.favorite;
     return [
-      '<li class="link-card" data-id="' + id + '">',
-      '<div class="card-banner" style="--g1:' + palette[0] + ';--g2:' + palette[1] + ';" aria-hidden="true">',
-      '<span class="banner-glyph">' + escapeHtml(glyph) + '</span>',
-      '<span class="card-cat">' + escapeHtml(link.category) + '</span>',
-      '</div>',
-      '<div class="card-body">',
-      '<a class="link-anchor" href="' + escapeHtml(link.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + escapeHtml(link.title + '，在新窗口打开 ' + host) + '">',
-      '<h3 class="link-title">' + escapeHtml(link.title) + '</h3>',
-      '<span class="link-domain">' + escapeHtml(host) + '</span>',
+      '<li class="link-row' + (selected ? ' is-selected' : '') + (fav ? ' is-favorite' : '') + '" data-id="' + id + '">',
+      '<label class="row-check"><input type="checkbox" class="select-box" data-select="' + id + '" aria-label="' + escapeHtml('选择：' + link.title) + '"' + (selected ? ' checked' : '') + '></label>',
+      '<a class="row-main" href="' + escapeHtml(link.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + escapeHtml(link.title + '，在新窗口打开 ' + host) + '">',
+      '<span class="row-title">' + title + '</span>',
+      '<span class="row-domain">' + escapeHtml(host) + '</span>',
+      link.description ? '<span class="row-desc">' + escapeHtml(link.description) + '</span>' : '',
       '</a>',
-      link.description ? '<p class="card-desc">' + escapeHtml(link.description) + '</p>' : '',
-      '<div class="card-foot">',
-      '<span class="card-open" aria-hidden="true">打开网址 <span>↗</span></span>',
-      '<div class="card-actions">',
-      '<button class="row-btn" type="button" data-edit="' + id + '" aria-label="' + escapeHtml('编辑' + labelSuffix) + '">编辑</button>',
-      '<button class="row-btn row-btn-danger" type="button" data-delete="' + id + '" aria-label="' + escapeHtml('删除' + labelSuffix) + '">删除</button>',
-      '</div>',
-      '</div>',
+      '<span class="row-cat">' + escapeHtml(link.category) + '</span>',
+      '<button class="row-fav' + (fav ? ' is-on' : '') + '" type="button" data-fav="' + id + '" aria-label="' + escapeHtml((fav ? '取消收藏：' : '收藏：') + link.title) + '" aria-pressed="' + fav + '" title="' + (fav ? '取消收藏' : '收藏') + '">★</button>',
+      '<div class="row-actions">',
+      '<button class="row-btn" type="button" data-edit="' + id + '" aria-label="' + escapeHtml('编辑：' + link.title) + '">编辑</button>',
+      '<button class="row-btn row-btn-danger" type="button" data-delete="' + id + '" aria-label="' + escapeHtml('删除：' + link.title) + '">删除</button>',
       '</div>',
       '</li>'
     ].join('');
   }
 
+  function updateBulkBar() {
+    const count = state.selectedIds.size;
+    ui.bulkBar.hidden = count === 0;
+    ui.bulkCount.textContent = '已选 ' + count + ' 项';
+    ui.linkList.querySelectorAll('.link-row').forEach((row) => {
+      row.classList.toggle('is-selected', state.selectedIds.has(row.getAttribute('data-id')));
+    });
+    const boxes = Array.from(ui.linkList.querySelectorAll('input[data-select]'));
+    ui.selectAll.checked = boxes.length > 0 && boxes.every((box) => box.checked);
+    ui.selectAll.indeterminate = boxes.some((box) => box.checked) && !ui.selectAll.checked;
+  }
+
+  function setBulkBusy(busy) {
+    [ui.selectAll, ui.bulkFav, ui.bulkUnfav, ui.bulkDelete, ui.bulkClear].forEach((node) => { node.disabled = busy; });
+    ui.linkList.querySelectorAll('.select-box, .row-fav, .row-btn').forEach((node) => { node.disabled = busy; });
+  }
+
   function render() {
     renderCategoryTabs();
+    const validIds = new Set(state.links.map((link) => link.id));
+    Array.from(state.selectedIds).forEach((id) => { if (!validIds.has(id)) state.selectedIds.delete(id); });
     const list = filteredLinks();
     const searching = state.q.trim().length > 0;
     const filtering = searching || state.category !== null;
 
-    ui.contentTitle.textContent = state.category || '全部网址';
+    ui.contentTitle.textContent = state.category === FAVORITE_CATEGORY
+      ? '我的收藏'
+      : (state.category || '全部网址');
     ui.count.textContent = filtering ? '找到 ' + list.length + ' 个' : '共 ' + state.links.length + ' 个网址';
-    ui.linkList.innerHTML = list.map(cardMarkup).join('');
+    ui.linkList.innerHTML = list.map(rowMarkup).join('');
     ui.linkList.hidden = list.length === 0;
     ui.loadError.hidden = true;
+    updateBulkBar();
+    if (state.busy) setBulkBusy(true);
 
     if (list.length === 0) {
       ui.empty.innerHTML = state.links.length === 0
         ? '<strong>还没有网址</strong><span>点右上角“添加网址”，放进第一个吧。</span>'
-        : '<strong>没有找到匹配的网址</strong><span>换个关键词或分类试试看。</span>';
+        : (state.category === FAVORITE_CATEGORY
+          ? '<strong>还没有收藏</strong><span>点每条网址右侧的星标，或者勾选后点“收藏”。</span>'
+          : '<strong>没有找到匹配的网址</strong><span>换个关键词或分类试试看。</span>');
       ui.empty.hidden = false;
     } else {
       ui.empty.hidden = true;
@@ -482,24 +492,27 @@
     ui.confirmDialog.setAttribute('aria-busy', busy ? 'true' : 'false');
   }
 
-  function askDelete(link) {
-    if (state.busy || !link) return;
-    state.pendingDelete = link;
+  function askDelete(ids, label) {
+    if (state.busy || !ids || !ids.length) return;
+    state.pendingDelete = ids.slice();
     hideConfirmError();
     setConfirmBusy(false);
-    ui.confirmText.textContent = '“' + link.title + '”将从收藏里移除，确定吗？';
+    ui.confirmText.textContent = ids.length === 1
+      ? '“' + label + '”将从收藏里移除，确定吗？'
+      : '这 ' + ids.length + ' 条网址将从收藏里移除，确定吗？';
     openDialog(ui.confirmDialog);
   }
 
   async function deleteLink() {
-    const link = state.pendingDelete;
-    if (!link || state.busy) return;
+    const ids = state.pendingDelete;
+    if (!ids || !ids.length || state.busy) return;
 
     hideConfirmError();
     state.busy = true;
     setConfirmBusy(true, '正在删除…');
+    setBulkBusy(true);
     try {
-      const data = await apiRequest('DELETE', '/links?id=' + encodeURIComponent(link.id));
+      const data = await apiRequest('POST', '/links/batch', { action: 'delete', ids });
       if (!data || !Array.isArray(data.links)) {
         throw createError('bad_response', { friendly: '保存服务返回了意外的结果，请刷新后再试。' });
       }
@@ -507,12 +520,35 @@
       state.pendingDelete = null;
       if (ui.confirmDialog.open) closeDialog(ui.confirmDialog);
       render();
-      toast('已删除');
+      toast('已删除 ' + ids.length + ' 条网址');
     } catch (error) {
       showConfirmError(error && error.friendly ? error.friendly : '删除失败，请稍后再试。');
     } finally {
       state.busy = false;
       setConfirmBusy(false);
+      setBulkBusy(false);
+    }
+  }
+
+  async function batchFavorite(action, ids, keepSelection) {
+    if (state.busy || !ids || !ids.length) return;
+    state.busy = true;
+    setBulkBusy(true);
+    const label = action === 'favorite' ? '收藏' : '取消收藏';
+    try {
+      const data = await apiRequest('POST', '/links/batch', { action, ids });
+      if (!data || !Array.isArray(data.links)) {
+        throw createError('bad_response', { friendly: '保存服务返回了意外的结果，请刷新后再试。' });
+      }
+      state.links = normalizeLinks(data.links);
+      if (!keepSelection) state.selectedIds.clear();
+      render();
+      toast('已' + label + ' ' + ids.length + ' 条网址');
+    } catch (error) {
+      toast(error && error.friendly ? error.friendly : '操作失败，请稍后再试。', true);
+    } finally {
+      state.busy = false;
+      setBulkBusy(false);
     }
   }
 
@@ -566,6 +602,13 @@
     });
 
     ui.linkList.addEventListener('click', (event) => {
+      const favButton = event.target.closest('button[data-fav]');
+      if (favButton) {
+        const favId = favButton.getAttribute('data-fav');
+        const link = state.links.find((entry) => entry.id === favId);
+        if (link) batchFavorite(link.favorite ? 'unfavorite' : 'favorite', [favId], true);
+        return;
+      }
       const editButton = event.target.closest('button[data-edit]');
       if (editButton) {
         const editId = editButton.getAttribute('data-edit');
@@ -577,7 +620,38 @@
       if (!deleteButton) return;
       const deleteId = deleteButton.getAttribute('data-delete');
       const target = state.links.find((entry) => entry.id === deleteId);
-      if (target) askDelete(target);
+      if (target) askDelete([deleteId], target.title);
+    });
+
+    ui.linkList.addEventListener('change', (event) => {
+      const box = event.target.closest('input[data-select]');
+      if (!box) return;
+      const id = box.getAttribute('data-select');
+      if (box.checked) state.selectedIds.add(id);
+      else state.selectedIds.delete(id);
+      updateBulkBar();
+    });
+
+    ui.selectAll.addEventListener('change', () => {
+      ui.linkList.querySelectorAll('input[data-select]').forEach((box) => {
+        box.checked = ui.selectAll.checked;
+        const id = box.getAttribute('data-select');
+        if (box.checked) state.selectedIds.add(id);
+        else state.selectedIds.delete(id);
+      });
+      updateBulkBar();
+    });
+
+    ui.bulkFav.addEventListener('click', () => batchFavorite('favorite', Array.from(state.selectedIds)));
+    ui.bulkUnfav.addEventListener('click', () => batchFavorite('unfavorite', Array.from(state.selectedIds)));
+    ui.bulkDelete.addEventListener('click', () => {
+      const ids = Array.from(state.selectedIds);
+      if (ids.length) askDelete(ids, ids.length + ' 条网址');
+    });
+    ui.bulkClear.addEventListener('click', () => {
+      state.selectedIds.clear();
+      ui.linkList.querySelectorAll('input[data-select]').forEach((box) => { box.checked = false; });
+      updateBulkBar();
     });
 
     ui.confirmCancel.addEventListener('click', () => { if (!state.busy && ui.confirmDialog.open) closeDialog(ui.confirmDialog); });

@@ -4,9 +4,10 @@
  * 网址收藏 API (Netlify Function, also reachable at /api/links via netlify.toml)
  *
  * GET    /api/links           读取全部网址
- * POST   /api/links           新增 { url, title?, description? }
- * PUT    /api/links           编辑 { id, url, title?, description? }
+ * POST   /api/links           新增 { url, title?, description?, category? }
+ * PUT    /api/links           编辑 { id, url, title?, description?, category? }
  * DELETE /api/links?id=...    删除
+ * POST   /api/links/batch     批量 { action: delete|favorite|unfavorite, ids: [...] }
  *
  * The GitHub token lives only in the server environment (GITHUB_TOKEN).
  * It is never returned to the browser or logged.
@@ -91,6 +92,11 @@ function readBody(event) {
   } catch (error) {
     return null;
   }
+}
+
+function isBatchPath(event) {
+  const path = String((event && event.path) || '');
+  return /\/batch\/?$/.test(path);
 }
 
 function clientIp(event) {
@@ -265,7 +271,7 @@ async function createLink(payload) {
     if (list.some((item) => item && normalizeUrl(item.url) === url)) {
       throw new ApiError(409, 'duplicate', '这个网址已经收藏过了。');
     }
-    const item = { id: makeId(), title, url, description, category, date: todayISO() };
+    const item = { id: makeId(), title, url, description, category, favorite: false, date: todayISO() };
     return { links: [item, ...list], item, message: '添加网址：' + title };
   });
 }
@@ -285,7 +291,7 @@ async function updateLink(payload) {
     if (list.some((item, i) => i !== index && item && normalizeUrl(item.url) === url)) {
       throw new ApiError(409, 'duplicate', '这个网址已经收藏过了。');
     }
-    const updated = { ...list[index], title, url, description, category };
+    const updated = { ...list[index], title, url, description, category, favorite: list[index].favorite === true };
     const next = list.slice();
     next[index] = updated;
     return { links: next, item: updated, message: '编辑网址：' + title };
@@ -302,6 +308,35 @@ async function deleteLink(id) {
     const removed = list[index];
     const next = list.filter((item, i) => i !== index);
     return { links: next, item: removed, message: '删除网址：' + (removed.title || '未命名网址') };
+  });
+}
+
+async function batchOperation(payload) {
+  const action = typeof payload.action === 'string' ? payload.action.trim() : '';
+  const ids = Array.isArray(payload.ids)
+    ? payload.ids.filter((value) => typeof value === 'string' && value.trim()).map((value) => value.trim())
+    : [];
+  const uniqueIds = Array.from(new Set(ids));
+  if (action !== 'delete' && action !== 'favorite' && action !== 'unfavorite') {
+    throw new ApiError(400, 'invalid_action', '不支持的批量操作。');
+  }
+  if (!uniqueIds.length) throw new ApiError(400, 'invalid_ids', '请先选择要操作的网址。');
+  if (uniqueIds.length > MAX_LINKS) throw new ApiError(413, 'too_many_links', '一次操作数量太多。');
+
+  const labels = { delete: '批量删除', favorite: '批量收藏', unfavorite: '批量取消收藏' };
+  return mutateWithRetry((list) => {
+    const idSet = new Set(uniqueIds);
+    const matched = list.filter((item) => item && idSet.has(String(item.id)));
+    if (!matched.length) throw new ApiError(404, 'not_found', '选中的网址已经不存在了，请刷新后再试。');
+
+    let next;
+    if (action === 'delete') {
+      next = list.filter((item) => !(item && idSet.has(String(item.id))));
+    } else {
+      const favorite = action === 'favorite';
+      next = list.map((item) => (item && idSet.has(String(item.id)) ? { ...item, favorite } : item));
+    }
+    return { links: next, message: labels[action] + ' ' + matched.length + ' 条网址' };
   });
 }
 
@@ -334,6 +369,10 @@ exports.handler = async (event) => {
     if (method === 'POST') {
       const body = readBody(event);
       if (!body) throw new ApiError(400, 'invalid_body', '请求格式不正确。');
+      if (isBatchPath(event)) {
+        const result = await batchOperation(body);
+        return respond(200, { links: result.links }, cors);
+      }
       const result = await createLink(body);
       return respond(201, { links: result.links, item: result.item }, cors);
     }
