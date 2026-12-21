@@ -6,8 +6,7 @@
   <title></title>
   <meta name="description" content="一些常用的网址，随手存在这里，也分享给你。">
   <meta name="author" content="Greenapple101">
-  <meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#111317">
   <meta property="og:type" content="website">
   <meta property="og:description" content="一些常用的网址，随手存在这里，也分享给你。">
   <meta property="og:locale" content="zh_CN">
@@ -19,6 +18,7 @@
 
   <header class="site-header">
     <div class="wrap header-inner">
+      <p class="top-desc" data-site="description">一些常用的网址，随手存在这里，也分享给你。</p>
       <button class="btn btn-add" id="addBtn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         添加网址
@@ -27,34 +27,43 @@
   </header>
 
   <main class="wrap" id="main">
-    <section class="intro" aria-label="简介">
-      <p data-site="description">一些常用的网址，随手存在这里，也分享给你。</p>
-    </section>
+    <div class="app-layout">
+      <aside class="sidebar" aria-label="分类">
+        <div class="sidebar-head">
+          <span class="sidebar-title">分类</span>
+          <span class="sidebar-eyebrow">CATEGORIES</span>
+        </div>
+        <nav class="category-list" id="categoryTabs" aria-label="按分类筛选"></nav>
+        <p class="sidebar-tip">点一个分类，只看这一类网址。</p>
+      </aside>
 
-    <section class="links" aria-label="网址列表">
-      <div class="category-tabs" id="categoryTabs" role="group" aria-label="按分类筛选" hidden></div>
-      <div class="list-bar">
-        <span class="count" id="count" aria-live="polite">正在加载…</span>
-        <label class="search" for="searchInput">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-          <span class="sr-only">搜索网址</span>
-          <input id="searchInput" type="search" placeholder="搜索" autocomplete="off" spellcheck="false" enterkeyhint="search">
-        </label>
-      </div>
+      <section class="content" aria-label="网址列表">
+        <div class="content-head">
+          <div class="content-title-wrap">
+            <h1 class="content-title" id="contentTitle">全部网址</h1>
+            <p class="count" id="count" aria-live="polite">正在加载…</p>
+          </div>
+          <label class="search" for="searchInput">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            <span class="sr-only">搜索网址</span>
+            <input id="searchInput" type="search" placeholder="搜索网址、简介或分类" autocomplete="off" spellcheck="false" enterkeyhint="search">
+          </label>
+        </div>
 
-      <ol class="link-list" id="linkList" aria-live="polite">
-        <li class="loading">正在加载…</li>
-      </ol>
-      <div class="empty" id="empty" hidden></div>
-      <div class="empty" id="loadError" hidden>
-        <strong>网址没有加载出来</strong>
-        <span>可能是网络不太稳定，稍后再试一次吧。</span>
-        <button class="btn btn-plain" id="retryBtn" type="button">重新加载</button>
-      </div>
-      <noscript>
-        <p class="noscript">需要启用 JavaScript 才能显示网址列表，请开启后再刷新。</p>
-      </noscript>
-    </section>
+        <ol class="card-grid" id="linkList" aria-live="polite">
+          <li class="loading">正在加载…</li>
+        </ol>
+        <div class="empty" id="empty" hidden></div>
+        <div class="empty" id="loadError" hidden>
+          <strong>网址没有加载出来</strong>
+          <span>可能是网络不太稳定，稍后再试一次吧。</span>
+          <button class="btn btn-plain" id="retryBtn" type="button">重新加载</button>
+        </div>
+        <noscript>
+          <p class="noscript">需要启用 JavaScript 才能显示网址列表，请开启后再刷新。</p>
+        </noscript>
+      </section>
+    </div>
   </main>
 
   <footer class="site-footer">

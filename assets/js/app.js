@@ -38,6 +38,7 @@
   const ui = {
     year: $('year'),
     addBtn: $('addBtn'),
+    contentTitle: $('contentTitle'),
     count: $('count'),
     categoryTabs: $('categoryTabs'),
     searchInput: $('searchInput'),
@@ -100,6 +101,30 @@
     } catch (error) {
       return '';
     }
+  }
+
+  const PALETTES = [
+    ['#8f462b', '#dd8a5c'],
+    ['#2c587e', '#67a5d2'],
+    ['#2d6552', '#70b596'],
+    ['#574386', '#a183d4'],
+    ['#7d5d29', '#d2a24f'],
+    ['#833c53', '#d47792'],
+    ['#2a5d6d', '#64b1c6'],
+    ['#6f5340', '#bb8e6d']
+  ];
+
+  function paletteFor(text) {
+    let hash = 0;
+    const value = String(text || '');
+    for (let i = 0; i < value.length; i += 1) hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
+    return PALETTES[hash % PALETTES.length];
+  }
+
+  function monogramFor(host) {
+    const clean = String(host || '').replace(/^www\./i, '');
+    const match = clean.match(/[a-z0-9\u4e00-\u9fff]/i);
+    return match ? match[0].toUpperCase() : '↗';
   }
 
   function openDialog(dialog) {
@@ -196,41 +221,44 @@
     const categories = categoriesInUse();
     if (state.category && !categories.includes(state.category)) state.category = null;
 
-    if (state.links.length === 0) {
-      ui.categoryTabs.innerHTML = '';
-      ui.categoryTabs.hidden = true;
-      return;
-    }
+    const counts = {};
+    state.links.forEach((link) => { counts[link.category] = (counts[link.category] || 0) + 1; });
 
-    ui.categoryTabs.hidden = false;
-    let html = '<button class="category-tab' + (state.category === null ? ' is-active' : '') + '" type="button" data-category="" aria-pressed="' + (state.category === null) + '">全部</button>';
+    let html = '<button class="category-item' + (state.category === null ? ' is-active' : '') + '" type="button" data-category="" aria-pressed="' + (state.category === null) + '">' +
+      '<span class="category-name">全部</span><span class="category-count">' + state.links.length + '</span></button>';
     categories.forEach((category) => {
       const active = state.category === category;
-      html += '<button class="category-tab' + (active ? ' is-active' : '') + '" type="button" data-category="' + escapeHtml(category) + '" aria-pressed="' + active + '">' + escapeHtml(category) + '</button>';
+      html += '<button class="category-item' + (active ? ' is-active' : '') + '" type="button" data-category="' + escapeHtml(category) + '" aria-pressed="' + active + '">' +
+        '<span class="category-name">' + escapeHtml(category) + '</span><span class="category-count">' + (counts[category] || 0) + '</span></button>';
     });
     ui.categoryTabs.innerHTML = html;
   }
 
-  function rowMarkup(link, index) {
+  function cardMarkup(link) {
     const host = hostOf(link.url) || link.url;
-    const showDomain = host.toLowerCase() !== link.title.toLowerCase();
+    const palette = paletteFor(host);
+    const glyph = monogramFor(host);
     const id = escapeHtml(link.id);
     const labelSuffix = '：' + link.title;
     return [
-      '<li class="link-row" data-id="' + id + '">',
-      '<span class="idx" aria-hidden="true">' + String(index + 1).padStart(2, '0') + '</span>',
-      '<div class="link-body">',
-      '<a class="link-anchor" href="' + escapeHtml(link.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + escapeHtml(link.title + '，在新窗口打开 ' + host) + '">',
-      '<span class="link-title">' + escapeHtml(link.title) + '</span>',
-      showDomain ? '<span class="link-domain">' + escapeHtml(host) + '</span>' : '',
-      '<span class="link-cat">' + escapeHtml(link.category) + '</span>',
-      '<span class="link-arrow" aria-hidden="true">↗</span>',
-      '</a>',
-      link.description ? '<p class="link-desc">' + escapeHtml(link.description) + '</p>' : '',
+      '<li class="link-card" data-id="' + id + '">',
+      '<div class="card-banner" style="--g1:' + palette[0] + ';--g2:' + palette[1] + ';" aria-hidden="true">',
+      '<span class="banner-glyph">' + escapeHtml(glyph) + '</span>',
+      '<span class="card-cat">' + escapeHtml(link.category) + '</span>',
       '</div>',
-      '<div class="row-actions">',
+      '<div class="card-body">',
+      '<a class="link-anchor" href="' + escapeHtml(link.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + escapeHtml(link.title + '，在新窗口打开 ' + host) + '">',
+      '<h3 class="link-title">' + escapeHtml(link.title) + '</h3>',
+      '<span class="link-domain">' + escapeHtml(host) + '</span>',
+      '</a>',
+      link.description ? '<p class="card-desc">' + escapeHtml(link.description) + '</p>' : '',
+      '<div class="card-foot">',
+      '<span class="card-open" aria-hidden="true">打开网址 <span>↗</span></span>',
+      '<div class="card-actions">',
       '<button class="row-btn" type="button" data-edit="' + id + '" aria-label="' + escapeHtml('编辑' + labelSuffix) + '">编辑</button>',
       '<button class="row-btn row-btn-danger" type="button" data-delete="' + id + '" aria-label="' + escapeHtml('删除' + labelSuffix) + '">删除</button>',
+      '</div>',
+      '</div>',
       '</div>',
       '</li>'
     ].join('');
@@ -242,8 +270,9 @@
     const searching = state.q.trim().length > 0;
     const filtering = searching || state.category !== null;
 
+    ui.contentTitle.textContent = state.category || '全部网址';
     ui.count.textContent = filtering ? '找到 ' + list.length + ' 个' : '共 ' + state.links.length + ' 个网址';
-    ui.linkList.innerHTML = list.map(rowMarkup).join('');
+    ui.linkList.innerHTML = list.map(cardMarkup).join('');
     ui.linkList.hidden = list.length === 0;
     ui.loadError.hidden = true;
 
