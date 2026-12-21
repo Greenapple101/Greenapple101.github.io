@@ -11,15 +11,15 @@
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/links` | 读取全部网址 |
-| POST | `/api/links` | 新增：`{ "url": "...", "title": "可选", "description": "可选", "category": "可选，默认 未分类" }` |
-| PUT | `/api/links` | 编辑：`{ "id": "...", "url": "...", "title": "...", "description": "...", "category": "..." }` |
+| POST | `/api/links` | 新增：`{ "url": "...", "title": "可选", "description": "可选", "category": "可选，默认 未分类", "needVpn": "可选，布尔" }` |
+| PUT | `/api/links` | 编辑：`{ "id": "...", "url": "...", "title": "...", "description": "...", "category": "...", "needVpn": true }` |
 | DELETE | `/api/links?id=...` | 删除（前端批量也已改用下面的批量接口） |
 | POST | `/api/links/batch` | 批量：`{ "action": "delete"\|"favorite"\|"unfavorite", "ids": ["..."] }`，一次写库、一次提交 |
 | GET | `/api/health` | 健康检查（不返回任何密钥） |
 
 `netlify.toml` 把 `/api/*` 重写到 `/.netlify/functions/*`。写操作会直接提交到仓库的 `data/links.json`（GitHub Contents API），因此有版本记录，也能随时回滚。`data/links.json` 同时作为 GitHub Pages 上的静态备份：API 暂时不可用时首页仍能显示最近一次同步的内容。
 
-`category` 为单个分类名称（最多 16 个字符，留空存为“未分类”）；`title` 仍可省略（自动用域名）。`favorite` 是布尔字段，标记是否收藏，旧数据没有该字段时按 `false` 处理。
+`category` 为单个分类名称（最多 16 个字符，留空存为“未分类”）；`title` 仍可省略（自动用域名）。`needVpn` 是布尔字段，标记该网址是否需要开 VPN 才能访问，旧数据没有该字段时按 `false` 处理。`favorite` 是布尔字段，标记是否收藏，旧数据没有该字段时按 `false` 处理。
 
 批量接口的 `action` 取值为 `delete`（删除）、`favorite`（收藏）、`unfavorite`（取消收藏）；`ids` 为网址 id 数组。服务端会去重、校验存在性，并把所有改动合并成一次 GitHub 提交；commit message 形如 `批量收藏 5 条网址`。它和单条写操作共用同一套来源校验、限流和冲突重试。
 

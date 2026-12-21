@@ -6,7 +6,8 @@
     "description": "",
     "category": "玩",
     "favorite": false,
-    "date": "2026-12-21"
+    "date": "2026-12-21",
+    "needVpn": true
   },
   {
     "id": "l-mxwnqe90-3bb2a0",
@@ -15,7 +16,8 @@
     "description": "嘎啦给木",
     "category": "玩",
     "favorite": false,
-    "date": "2026-12-21"
+    "date": "2026-12-21",
+    "needVpn": false
   },
   {
     "id": "l-mxwnpgib-31e111",
@@ -24,7 +26,8 @@
     "description": "",
     "category": "玩",
     "favorite": false,
-    "date": "2026-12-21"
+    "date": "2026-12-21",
+    "needVpn": false
   },
   {
     "id": "l-mxwnontm-471a10",
@@ -33,7 +36,8 @@
     "description": "",
     "category": "绿色健康小清新",
     "favorite": false,
-    "date": "2026-12-21"
+    "date": "2026-12-21",
+    "needVpn": true
   },
   {
     "id": "l-mxwnmgf9-23d655",
@@ -42,7 +46,8 @@
     "description": "",
     "category": "绿色健康小清新",
     "favorite": false,
-    "date": "2026-12-21"
+    "date": "2026-12-21",
+    "needVpn": true
   },
   {
     "id": "l-mxwnl7sn-2997e0",
@@ -51,7 +56,8 @@
     "description": "",
     "category": "影视",
     "favorite": false,
-    "date": "2026-12-21"
+    "date": "2026-12-21",
+    "needVpn": false
   },
   {
     "id": "l-mxwnkdvk-f6c166",
@@ -60,7 +66,8 @@
     "description": "免费影视",
     "category": "影视",
     "favorite": false,
-    "date": "2026-12-21"
+    "date": "2026-12-21",
+    "needVpn": false
   },
   {
     "id": "l-mxst60n0-2b9729",
@@ -68,7 +75,8 @@
     "url": "https://www.kali.org/get-kali/",
     "description": "",
     "category": "系统",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxst5j95-2ef272",
@@ -76,7 +84,8 @@
     "url": "https://archlinux.org/download",
     "description": "",
     "category": "系统",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxst4qim-b63460",
@@ -84,7 +93,8 @@
     "url": "https://centos.org/",
     "description": "",
     "category": "系统",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxst46bp-c4ac57",
@@ -92,7 +102,8 @@
     "url": "https://ubuntu.com/download",
     "description": "",
     "category": "系统",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxst3gmd-1a70b0",
@@ -100,7 +111,8 @@
     "url": "https://www.kylinos.cn/support/trial/download/",
     "description": "",
     "category": "系统",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxst2q6w-2f0e70",
@@ -108,7 +120,8 @@
     "url": "https://microsoft.com/zh-cn/software-download",
     "description": "",
     "category": "系统",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxsszoff-586e58",
@@ -116,7 +129,8 @@
     "url": "https://itch.io/games",
     "description": "",
     "category": "玩",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": true
   },
   {
     "id": "l-mxssynj8-e77244",
@@ -124,7 +138,8 @@
     "url": "https://login.665354.xyz:8443/#/login",
     "description": "",
     "category": "VPN",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxssxmpw-323dd0",
@@ -132,7 +147,8 @@
     "url": "https://civitai.red/",
     "description": "AI模型下载",
     "category": "AI",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxssx9z4-78aa84",
@@ -140,7 +156,8 @@
     "url": "https://civitai.com/models",
     "description": "AI模型下载",
     "category": "AI",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": true
   },
   {
     "id": "l-mxsswz9c-90b4ba",
@@ -148,7 +165,8 @@
     "url": "https://www.modelscope.cn/models",
     "description": "AI模型下载",
     "category": "AI",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxsswipc-931172",
@@ -156,7 +174,8 @@
     "url": "https://huggingface.co/",
     "description": "AI模型下载",
     "category": "AI",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": true
   },
   {
     "id": "l-mxssw78q-499853",
@@ -164,7 +183,8 @@
     "url": "https://www.liblib.art/image-model",
     "description": "AI模型下载",
     "category": "AI",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxssuguj-0b3468",
@@ -172,7 +192,8 @@
     "url": "https://www.dlsite.com/",
     "description": "",
     "category": "玩",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": true
   },
   {
     "id": "l-mxssh09j-dd5a42",
@@ -180,7 +201,8 @@
     "url": "https://www.touchgal.pro/",
     "description": "嘎啦给木",
     "category": "玩",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxss87ih-180447",
@@ -188,7 +210,8 @@
     "url": "https://6.66jc.top/#/login",
     "description": "",
     "category": "VPN",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxss7985-740c5b",
@@ -196,7 +219,8 @@
     "url": "https://xn--ehqx35aimmzwv.com/",
     "description": "",
     "category": "VPN",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxss5fy5-3aa891",
@@ -204,7 +228,8 @@
     "url": "https://www.runoob.com/",
     "description": "",
     "category": "学习",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxss354h-23f0e6",
@@ -212,7 +237,8 @@
     "url": "https://cloudconvert.com/",
     "description": "文件格式转换",
     "category": "工具",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxss1qk6-236433",
@@ -220,7 +246,8 @@
     "url": "https://convertio.co/zh/",
     "description": "文件格式转换",
     "category": "工具",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxss0w0o-5102f3",
@@ -228,7 +255,8 @@
     "url": "https://cobalt.tools/",
     "description": "可下载x上的gif",
     "category": "工具",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxsrzucc-b9421a",
@@ -236,7 +264,8 @@
     "url": "https://www.nexusmods.com/games",
     "description": "mod网站",
     "category": "工具",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "l-mxsr1tlw-6b881a",
@@ -244,7 +273,8 @@
     "url": "https://yandex.com/",
     "description": "浏览器",
     "category": "搜索",
-    "date": "2026-12-18"
+    "date": "2026-12-18",
+    "needVpn": false
   },
   {
     "id": "github",
@@ -252,7 +282,8 @@
     "url": "https://github.com/",
     "description": "",
     "category": "工具",
-    "date": "2026-12-17"
+    "date": "2026-12-17",
+    "needVpn": true
   },
   {
     "id": "photopea",
@@ -260,6 +291,7 @@
     "url": "https://www.photopea.com",
     "description": "在线版 Photoshop，没装软件也能应个急、修修图。",
     "category": "工具",
-    "date": "2026-11-30"
+    "date": "2026-11-30",
+    "needVpn": false
   }
 ]

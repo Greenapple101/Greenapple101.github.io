@@ -57,6 +57,7 @@
     urlInput: $('urlInput'),
     categoryInput: $('categoryInput'),
     newCategoryInput: $('newCategoryInput'),
+    vpnInput: $('vpnInput'),
     titleInput: $('titleInput'),
     descInput: $('descInput'),
     formError: $('formError'),
@@ -156,7 +157,8 @@
       const title = typeof entry.title === 'string' && entry.title.trim() ? entry.title.trim() : (hostOf(url) || '未命名网址');
       const description = typeof entry.description === 'string' ? entry.description.trim() : '';
       const category = typeof entry.category === 'string' && entry.category.trim() ? entry.category.trim().slice(0, 16) : DEFAULT_CATEGORY;
-      list.push({ id, title, url, description, category, favorite: entry.favorite === true });
+      const needVpn = entry.needVpn === true || entry.needVpn === 'true' || entry.needVpn === 'yes' || entry.needVpn === 1;
+      list.push({ id, title, url, description, category, needVpn, favorite: entry.favorite === true });
     });
     return list;
   }
@@ -240,6 +242,7 @@
       link.description ? '<span class="row-desc">' + escapeHtml(link.description) + '</span>' : '',
       '</a>',
       '<span class="row-cat">' + escapeHtml(link.category) + '</span>',
+      link.needVpn ? '<span class="row-vpn" title="需要开 VPN 才能访问">需VPN</span>' : '',
       '<button class="row-fav' + (fav ? ' is-on' : '') + '" type="button" data-fav="' + id + '" aria-label="' + escapeHtml((fav ? '取消收藏：' : '收藏：') + link.title) + '" aria-pressed="' + fav + '" title="' + (fav ? '取消收藏' : '收藏') + '">★</button>',
       '<div class="row-actions">',
       '<button class="row-btn" type="button" data-edit="' + id + '" aria-label="' + escapeHtml('编辑：' + link.title) + '">编辑</button>',
@@ -408,6 +411,7 @@
     hideFormError();
     ui.dialogTitle.textContent = '添加网址';
     fillCategoryOptions(state.category || DEFAULT_CATEGORY);
+    ui.vpnInput.value = 'no';
     openDialog(ui.addDialog);
     window.setTimeout(() => { if (!state.busy) ui.urlInput.focus(); }, 40);
   }
@@ -420,6 +424,7 @@
     hideFormError();
     ui.urlInput.value = link.url;
     fillCategoryOptions(link.category);
+    ui.vpnInput.value = link.needVpn ? 'yes' : 'no';
     ui.titleInput.value = link.title;
     ui.descInput.value = link.description || '';
     ui.dialogTitle.textContent = '编辑网址';
@@ -453,7 +458,7 @@
 
     setAddBusy(true, '正在保存…');
     try {
-      const payload = { url, title, description, category };
+      const payload = { url, title, description, category, needVpn: ui.vpnInput.value === 'yes' };
       if (isEdit) payload.id = state.editingId;
       const data = await apiRequest(isEdit ? 'PUT' : 'POST', '/links', payload);
       if (!data || !Array.isArray(data.links)) {

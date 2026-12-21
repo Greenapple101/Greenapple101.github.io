@@ -4,8 +4,8 @@
  * 网址收藏 API (Netlify Function, also reachable at /api/links via netlify.toml)
  *
  * GET    /api/links           读取全部网址
- * POST   /api/links           新增 { url, title?, description?, category? }
- * PUT    /api/links           编辑 { id, url, title?, description?, category? }
+ * POST   /api/links           新增 { url, title?, description?, category?, needVpn? }
+ * PUT    /api/links           编辑 { id, url, title?, description?, category?, needVpn? }
  * DELETE /api/links?id=...    删除
  * POST   /api/links/batch     批量 { action: delete|favorite|unfavorite, ids: [...] }
  *
@@ -156,6 +156,10 @@ function normalizeCategory(value) {
   return cleanText(value, 16) || '未分类';
 }
 
+function normalizeNeedVpn(value) {
+  return value === true || value === 'true' || value === 'yes' || value === '1';
+}
+
 function todayISO() {
   return new Date(Date.now() + ASIA_SHANGHAI_OFFSET_MS).toISOString().slice(0, 10);
 }
@@ -265,13 +269,14 @@ async function createLink(payload) {
   const title = normalizeTitle(payload.title, url);
   const description = normalizeDescription(payload.description);
   const category = normalizeCategory(payload.category);
+  const needVpn = normalizeNeedVpn(payload.needVpn);
 
   return mutateWithRetry((list) => {
     if (list.length >= MAX_LINKS) throw new ApiError(413, 'too_many_links', '收藏数量已达上限，无法继续添加。');
     if (list.some((item) => item && normalizeUrl(item.url) === url)) {
       throw new ApiError(409, 'duplicate', '这个网址已经收藏过了。');
     }
-    const item = { id: makeId(), title, url, description, category, favorite: false, date: todayISO() };
+    const item = { id: makeId(), title, url, description, category, needVpn, favorite: false, date: todayISO() };
     return { links: [item, ...list], item, message: '添加网址：' + title };
   });
 }
@@ -284,6 +289,7 @@ async function updateLink(payload) {
   const title = normalizeTitle(payload.title, url);
   const description = normalizeDescription(payload.description);
   const category = normalizeCategory(payload.category);
+  const needVpn = normalizeNeedVpn(payload.needVpn);
 
   return mutateWithRetry((list) => {
     const index = list.findIndex((item) => item && String(item.id) === id);
@@ -291,7 +297,7 @@ async function updateLink(payload) {
     if (list.some((item, i) => i !== index && item && normalizeUrl(item.url) === url)) {
       throw new ApiError(409, 'duplicate', '这个网址已经收藏过了。');
     }
-    const updated = { ...list[index], title, url, description, category, favorite: list[index].favorite === true };
+    const updated = { ...list[index], title, url, description, category, needVpn, favorite: list[index].favorite === true };
     const next = list.slice();
     next[index] = updated;
     return { links: next, item: updated, message: '编辑网址：' + title };
