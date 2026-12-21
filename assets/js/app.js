@@ -16,7 +16,6 @@
   const API_BASE = (window.SHICANG_API_BASE || 'https://shicang-links.netlify.app/api').replace(/\/+$/, '');
   const DEFAULT_CATEGORY = '未分类';
   const NEW_CATEGORY = '__create_new_category__';
-  const FAVORITE_CATEGORY = '__favorite__';
   const DEFAULT_SITE = {
     description: '一些常用的网址，随手存在这里，也分享给你。',
     footer: '收藏是给未来的自己留的线索。',
@@ -69,8 +68,6 @@
     bulkBar: $('bulkBar'),
     bulkCount: $('bulkCount'),
     selectAll: $('selectAll'),
-    bulkFav: $('bulkFav'),
-    bulkUnfav: $('bulkUnfav'),
     bulkDelete: $('bulkDelete'),
     bulkClear: $('bulkClear'),
     toast: $('toast')
@@ -198,9 +195,7 @@
   function filteredLinks() {
     const q = state.q.trim().toLowerCase();
     return state.links.filter((link) => {
-      if (state.category === FAVORITE_CATEGORY) {
-        if (!link.favorite) return false;
-      } else if (state.category && link.category !== state.category) return false;
+      if (state.category && link.category !== state.category) return false;
       if (!q) return true;
       return [link.title, link.description, link.url, hostOf(link.url), link.category].join(' ').toLowerCase().includes(q);
     });
@@ -208,7 +203,7 @@
 
   function renderCategoryTabs() {
     const categories = categoriesInUse();
-    if (state.category && state.category !== FAVORITE_CATEGORY && !categories.includes(state.category)) state.category = null;
+    if (state.category && !categories.includes(state.category)) state.category = null;
 
     const counts = {};
     state.links.forEach((link) => { counts[link.category] = (counts[link.category] || 0) + 1; });
@@ -220,10 +215,6 @@
       html += '<button class="category-item' + (active ? ' is-active' : '') + '" type="button" data-category="' + escapeHtml(category) + '" aria-pressed="' + active + '">' +
         '<span class="category-name">' + escapeHtml(category) + '</span><span class="category-count">' + (counts[category] || 0) + '</span></button>';
     });
-    const favActive = state.category === FAVORITE_CATEGORY;
-    const favCount = state.links.filter((link) => link.favorite).length;
-    html += '<button class="category-item category-item-fav' + (favActive ? ' is-active' : '') + '" type="button" data-category="' + FAVORITE_CATEGORY + '" aria-pressed="' + favActive + '">' +
-      '<span class="category-name">★ 收藏</span><span class="category-count">' + favCount + '</span></button>';
     ui.categoryTabs.innerHTML = html;
   }
 
@@ -232,18 +223,15 @@
     const id = escapeHtml(link.id);
     const title = escapeHtml(link.title);
     const selected = state.selectedIds.has(link.id);
-    const fav = !!link.favorite;
     return [
-      '<li class="link-row' + (selected ? ' is-selected' : '') + (fav ? ' is-favorite' : '') + '" data-id="' + id + '">',
+      '<li class="link-row' + (selected ? ' is-selected' : '') + '" data-id="' + id + '">',
       '<label class="row-check"><input type="checkbox" class="select-box" data-select="' + id + '" aria-label="' + escapeHtml('选择：' + link.title) + '"' + (selected ? ' checked' : '') + '></label>',
       '<a class="row-main" href="' + escapeHtml(link.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + escapeHtml(link.title + '，在新窗口打开 ' + host) + '">',
-      '<span class="row-title">' + title + '</span>',
+      '<span class="row-title">' + title + (link.needVpn ? ' <span class="row-vpn" title="需要开 VPN 才能访问">需VPN</span>' : '') + '</span>',
       '<span class="row-domain">' + escapeHtml(host) + '</span>',
       link.description ? '<span class="row-desc">' + escapeHtml(link.description) + '</span>' : '',
       '</a>',
       '<span class="row-cat">' + escapeHtml(link.category) + '</span>',
-      link.needVpn ? '<span class="row-vpn" title="需要开 VPN 才能访问">需VPN</span>' : '',
-      '<button class="row-fav' + (fav ? ' is-on' : '') + '" type="button" data-fav="' + id + '" aria-label="' + escapeHtml((fav ? '取消收藏：' : '收藏：') + link.title) + '" aria-pressed="' + fav + '" title="' + (fav ? '取消收藏' : '收藏') + '">★</button>',
       '<div class="row-actions">',
       '<button class="row-btn" type="button" data-edit="' + id + '" aria-label="' + escapeHtml('编辑：' + link.title) + '">编辑</button>',
       '<button class="row-btn row-btn-danger" type="button" data-delete="' + id + '" aria-label="' + escapeHtml('删除：' + link.title) + '">删除</button>',
@@ -265,8 +253,8 @@
   }
 
   function setBulkBusy(busy) {
-    [ui.selectAll, ui.bulkFav, ui.bulkUnfav, ui.bulkDelete, ui.bulkClear].forEach((node) => { node.disabled = busy; });
-    ui.linkList.querySelectorAll('.select-box, .row-fav, .row-btn').forEach((node) => { node.disabled = busy; });
+    [ui.selectAll, ui.bulkDelete, ui.bulkClear].forEach((node) => { node.disabled = busy; });
+    ui.linkList.querySelectorAll('.select-box, .row-btn').forEach((node) => { node.disabled = busy; });
   }
 
   function render() {
@@ -277,9 +265,7 @@
     const searching = state.q.trim().length > 0;
     const filtering = searching || state.category !== null;
 
-    ui.contentTitle.textContent = state.category === FAVORITE_CATEGORY
-      ? '我的收藏'
-      : (state.category || '全部网址');
+    ui.contentTitle.textContent = state.category || '全部网址';
     ui.count.textContent = filtering ? '找到 ' + list.length + ' 个' : '共 ' + state.links.length + ' 个网址';
     ui.linkList.innerHTML = list.map(rowMarkup).join('');
     ui.linkList.hidden = list.length === 0;
@@ -290,9 +276,7 @@
     if (list.length === 0) {
       ui.empty.innerHTML = state.links.length === 0
         ? '<strong>还没有网址</strong><span>点右上角“添加网址”，放进第一个吧。</span>'
-        : (state.category === FAVORITE_CATEGORY
-          ? '<strong>还没有收藏</strong><span>点每条网址右侧的星标，或者勾选后点“收藏”。</span>'
-          : '<strong>没有找到匹配的网址</strong><span>换个关键词或分类试试看。</span>');
+        : '<strong>没有找到匹配的网址</strong><span>换个关键词或分类试试看。</span>';
       ui.empty.hidden = false;
     } else {
       ui.empty.hidden = true;
@@ -503,8 +487,8 @@
     hideConfirmError();
     setConfirmBusy(false);
     ui.confirmText.textContent = ids.length === 1
-      ? '“' + label + '”将从收藏里移除，确定吗？'
-      : '这 ' + ids.length + ' 条网址将从收藏里移除，确定吗？';
+      ? '“' + label + '”将被删除，确定吗？'
+      : '这 ' + ids.length + ' 条网址将被删除，确定吗？';
     openDialog(ui.confirmDialog);
   }
 
@@ -531,28 +515,6 @@
     } finally {
       state.busy = false;
       setConfirmBusy(false);
-      setBulkBusy(false);
-    }
-  }
-
-  async function batchFavorite(action, ids, keepSelection) {
-    if (state.busy || !ids || !ids.length) return;
-    state.busy = true;
-    setBulkBusy(true);
-    const label = action === 'favorite' ? '收藏' : '取消收藏';
-    try {
-      const data = await apiRequest('POST', '/links/batch', { action, ids });
-      if (!data || !Array.isArray(data.links)) {
-        throw createError('bad_response', { friendly: '保存服务返回了意外的结果，请刷新后再试。' });
-      }
-      state.links = normalizeLinks(data.links);
-      if (!keepSelection) state.selectedIds.clear();
-      render();
-      toast('已' + label + ' ' + ids.length + ' 条网址');
-    } catch (error) {
-      toast(error && error.friendly ? error.friendly : '操作失败，请稍后再试。', true);
-    } finally {
-      state.busy = false;
       setBulkBusy(false);
     }
   }
@@ -607,13 +569,6 @@
     });
 
     ui.linkList.addEventListener('click', (event) => {
-      const favButton = event.target.closest('button[data-fav]');
-      if (favButton) {
-        const favId = favButton.getAttribute('data-fav');
-        const link = state.links.find((entry) => entry.id === favId);
-        if (link) batchFavorite(link.favorite ? 'unfavorite' : 'favorite', [favId], true);
-        return;
-      }
       const editButton = event.target.closest('button[data-edit]');
       if (editButton) {
         const editId = editButton.getAttribute('data-edit');
@@ -647,8 +602,6 @@
       updateBulkBar();
     });
 
-    ui.bulkFav.addEventListener('click', () => batchFavorite('favorite', Array.from(state.selectedIds)));
-    ui.bulkUnfav.addEventListener('click', () => batchFavorite('unfavorite', Array.from(state.selectedIds)));
     ui.bulkDelete.addEventListener('click', () => {
       const ids = Array.from(state.selectedIds);
       if (ids.length) askDelete(ids, ids.length + ' 条网址');

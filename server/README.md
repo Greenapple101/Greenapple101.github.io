@@ -1,6 +1,6 @@
 # 网址收藏 · 小后端（Netlify Functions）
 
-首页的**添加、编辑、删除、收藏、批量操作、分类筛选、搜索**都通过这个很小的 API 完成。它负责保管 GitHub 写入令牌，浏览器里**不出现任何令牌或登录**。
+首页的**添加、编辑、删除、批量删除、分类筛选、搜索**都通过这个很小的 API 完成。它负责保管 GitHub 写入令牌，浏览器里**不出现任何令牌或登录**。后端仍保留收藏相关能力（`favorite` 字段与 batch 的 favorite/unfavorite action），但前端界面已移除收藏功能，数据字段保留以便日后恢复。
 
 - 线上地址：<https://shicang-links.netlify.app>
 - 健康检查：<https://shicang-links.netlify.app/api/health>
@@ -31,7 +31,7 @@ server/
 ├── package.json
 ├── public/index.html           站点根路径的提示页（不是网站首页）
 └── netlify/functions/
-    ├── links.js                网址增删改查 + 批量删除/收藏
+    ├── links.js                网址增删改查 + 批量删除（收藏能力保留但前端未启用）
     └── health.js               健康检查
 ```
 
