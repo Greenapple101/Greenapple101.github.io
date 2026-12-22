@@ -92,6 +92,7 @@
     lightboxNext: $('lightboxNext'),
     lightboxClose: $('lightboxClose'),
     lightboxOpenNew: $('lightboxOpenNew'),
+    lightboxDownload: $('lightboxDownload'),
     toast: $('toast')
   };
 
@@ -160,14 +161,25 @@
       const type = typeof entry.type === 'string' ? entry.type : '';
       const size = Number(entry.size) || 0;
       const date = typeof entry.date === 'string' ? entry.date : '';
-      list.push({ id, name, url, group, type, size, date });
+      const zone = entry.zone === 'outer' ? 'outer' : 'inner'; // 旧数据默认 inner（隐藏区）
+      list.push({ id, name, url, group, type, size, date, zone });
     });
     return list;
   }
 
+  // 当前区域：开关关闭 = 外面(outer)，打开 = 小清新里(inner)
+  function currentZone() {
+    return state.gateOpen ? 'inner' : 'outer';
+  }
+
+  function imagesInZone() {
+    const zone = currentZone();
+    return state.images.filter((image) => image.zone === zone);
+  }
+
   function groupsInUse() {
     const present = [];
-    state.images.forEach((image) => {
+    imagesInZone().forEach((image) => {
       if (!present.includes(image.group)) present.push(image.group);
     });
     const ordered = state.groupOrder.filter((group) => present.includes(group));
@@ -183,9 +195,8 @@
   }
 
   function filteredImages() {
-    if (!state.gateOpen) return [];   // 开关未打开：不显示任何图片
     const q = state.q.trim().toLowerCase();
-    return state.images.filter((image) => {
+    return imagesInZone().filter((image) => {
       if (state.group && image.group !== state.group) return false;
       if (!q) return true;
       return [image.name, image.group, image.type].join(' ').toLowerCase().includes(q);
@@ -292,24 +303,61 @@
     renderLightbox();
   }
 
+  function downloadName(image) {
+    let name = (image.name || 'image').replace(/[\\/:*?"<>|]/g, '_').trim() || 'image';
+    // ensure an extension from the URL/type when missing
+    if (!/\.[a-z0-9]{2,5}$/i.test(name)) {
+      let ext = '';
+      try { ext = (new URL(image.url).pathname.match(/\.[a-z0-9]{2,5}$/i) || [''])[0]; } catch (error) { ext = ''; }
+      if (!ext && image.type) ext = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif', 'image/webp': '.webp' }[image.type] || '';
+      name += ext || '.png';
+    }
+    return name;
+  }
+
+  async function downloadImage(image, btn) {
+    if (!image) return;
+    const original = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '下载中…'; }
+    try {
+      const response = await fetch(image.url, { mode: 'cors' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = downloadName(image);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 3000);
+      toast('已开始下载原图');
+    } catch (error) {
+      toast('下载失败，请点“打开原图”后用浏览器另存', true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = original; }
+    }
+  }
+
+  function downloadCurrentImage() {
+    const list = lightboxList();
+    downloadImage(list[state.lightboxIndex], ui.lightboxDownload);
+  }
+
   function renderGroupTabs() {
-    // 隐藏开关按钮：始终在分组栏最上方
-    const gateHtml = '<button class="category-item gate-toggle' + (state.gateOpen ? ' is-open' : '') + '" type="button" data-gate="1" aria-pressed="' + state.gateOpen + '">' +
+    // 区域切换开关：始终在分组栏最上方；🔒=在外面，🔓=在小清新里
+    const zoneHtml = '<button class="category-item gate-toggle' + (state.gateOpen ? ' is-open' : '') + '" type="button" data-gate="1" aria-pressed="' + state.gateOpen + '">' +
       '<span class="category-name">' + escapeHtml(GATE_LABEL) + '</span>' +
       '<span class="gate-mark" aria-hidden="true">' + (state.gateOpen ? '🔓' : '🔒') + '</span></button>';
 
-    if (!state.gateOpen) {
-      ui.imageGroupTabs.innerHTML = gateHtml;
-      return;
-    }
-
+    const zoneImages = imagesInZone();
     const groups = groupsInUse();
     if (state.group && !groups.includes(state.group)) state.group = null;
     const counts = {};
-    state.images.forEach((image) => { counts[image.group] = (counts[image.group] || 0) + 1; });
+    zoneImages.forEach((image) => { counts[image.group] = (counts[image.group] || 0) + 1; });
 
-    let html = gateHtml + '<button class="category-item' + (state.group === null ? ' is-active' : '') + '" type="button" data-group="" aria-pressed="' + (state.group === null) + '">' +
-      '<span class="category-name">全部</span><span class="category-count">' + state.images.length + '</span></button>';
+    let html = zoneHtml + '<button class="category-item' + (state.group === null ? ' is-active' : '') + '" type="button" data-group="" aria-pressed="' + (state.group === null) + '">' +
+      '<span class="category-name">全部</span><span class="category-count">' + zoneImages.length + '</span></button>';
     groups.forEach((group) => {
       const active = state.group === group;
       html += '<button class="category-item' + (active ? ' is-active' : '') + '" type="button" data-group="' + escapeHtml(group) + '" aria-pressed="' + active + '">' +
@@ -337,6 +385,7 @@
       '<span class="image-sub"><span class="image-group">' + escapeHtml(image.group) + '</span> · ' + escapeHtml(formatSize(image.size)) + '</span>',
       '</div>',
       '<div class="image-actions">',
+      '<button class="row-btn" type="button" data-download="' + id + '" aria-label="' + escapeHtml('下载：' + image.name) + '">下载</button>',
       '<button class="row-btn" type="button" data-edit="' + id + '" aria-label="' + escapeHtml('编辑：' + image.name) + '">编辑</button>',
       '<button class="row-btn row-btn-danger" type="button" data-delete="' + id + '" aria-label="' + escapeHtml('删除：' + image.name) + '">删除</button>',
       '</div>',
@@ -370,29 +419,28 @@
 
   function render() {
     renderGroupTabs();
-    const validIds = new Set(state.images.map((image) => image.id));
+    const zoneImages = imagesInZone();
+    const validIds = new Set(zoneImages.map((image) => image.id));
     Array.from(state.selectedIds).forEach((id) => { if (!validIds.has(id)) state.selectedIds.delete(id); });
     const list = filteredImages();
     const searching = state.q.trim().length > 0;
     const filtering = searching || state.group !== null;
 
-    const gated = !state.gateOpen;
-    ui.imageContentTitle.textContent = state.group || '全部图片';
-    ui.imageCount.textContent = gated ? '已隐藏' : (filtering ? '找到 ' + list.length + ' 张' : '共 ' + state.images.length + ' 张图片');
+    const zoneName = state.gateOpen ? GATE_LABEL : '外面';
+    ui.imageContentTitle.textContent = state.group || (state.gateOpen ? GATE_LABEL : '全部图片');
+    ui.imageCount.textContent = filtering ? '找到 ' + list.length + ' 张' : '共 ' + zoneImages.length + ' 张图片';
     ui.imageGrid.innerHTML = list.map(imageCardMarkup).join('');
     ui.imageGrid.hidden = list.length === 0;
     ui.imageLoadError.hidden = true;
-    ui.imageSearchInput.disabled = gated;
+    ui.imageSearchInput.disabled = false;
     fillMoveGroupOptions();
     updateBulkBar();
     if (state.busy) setBulkBusy(true);
 
     if (list.length === 0) {
-      ui.imageEmpty.innerHTML = gated
-        ? '<strong>图片已隐藏</strong><span>点左侧「' + escapeHtml(GATE_LABEL) + '」即可查看全部图片。</span>'
-        : state.images.length === 0
-          ? '<strong>还没有图片</strong><span>点右上角“上传图片”，把喜欢的图放进来吧。</span>'
-          : '<strong>没有找到匹配的图片</strong><span>换个关键词或分组试试看。</span>';
+      ui.imageEmpty.innerHTML = zoneImages.length === 0
+        ? '<strong>' + escapeHtml(zoneName) + '还没有图片</strong><span>点右上角“上传图片”，把图片放进「' + escapeHtml(zoneName) + '」吧。</span>'
+        : '<strong>没有找到匹配的图片</strong><span>换个关键词或分组试试看。</span>';
       ui.imageEmpty.hidden = false;
     } else {
       ui.imageEmpty.hidden = true;
@@ -551,8 +599,9 @@
     ui.uploadProgressText.textContent = '正在准备上传…';
 
     try {
+      const zone = currentZone();
       const files = state.pendingFiles.map((entry) => ({ name: entry.name, type: entry.type, size: entry.size }));
-      const signed = await apiRequest('POST', '/images/sign', { files, group }, 30000);
+      const signed = await apiRequest('POST', '/images/sign', { files, group, zone }, 30000);
       if (!signed || !Array.isArray(signed.uploads) || signed.uploads.length !== files.length) {
         throw createError('bad_response', { friendly: '上传服务返回了意外的结果，请重试。' });
       }
@@ -571,7 +620,7 @@
       ui.uploadProgressText.textContent = '正在保存…';
       const items = signed.uploads.map((upload) => ({
         id: upload.id, key: upload.key, name: upload.name,
-        type: upload.type, size: upload.size, group: upload.group
+        type: upload.type, size: upload.size, group: upload.group, zone: upload.zone || zone
       }));
       const saved = await apiRequest('POST', '/images/confirm', { items }, 30000);
       if (!saved || !Array.isArray(saved.images)) {
@@ -750,22 +799,20 @@
     ui.tabLinks.addEventListener('click', () => setView('links'));
     ui.tabImages.addEventListener('click', () => setView('images'));
 
-    // Gate toggle + group filter + search
+    // Zone toggle + group filter + search
     ui.imageGroupTabs.addEventListener('click', (event) => {
       const gateBtn = event.target.closest('button[data-gate]');
       if (gateBtn) {
         state.gateOpen = !state.gateOpen;
-        if (!state.gateOpen) {
-          state.group = null;
-          state.q = '';
-          ui.imageSearchInput.value = '';
-          state.selectedIds.clear();
-          if (state.lightboxIndex >= 0) closeLightbox();
-        }
+        // 切换区域后重置当前区的选择状态，避免跨区误操作
+        state.group = null;
+        state.q = '';
+        ui.imageSearchInput.value = '';
+        state.selectedIds.clear();
+        if (state.lightboxIndex >= 0) closeLightbox();
         render();
         return;
       }
-      if (!state.gateOpen) return;
       const button = event.target.closest('button[data-group]');
       if (!button) return;
       state.group = button.getAttribute('data-group') || null;
@@ -833,6 +880,12 @@
         if (image) openEditDialog(image);
         return;
       }
+      const downloadButton = event.target.closest('button[data-download]');
+      if (downloadButton) {
+        const image = state.images.find((entry) => entry.id === downloadButton.getAttribute('data-download'));
+        if (image) downloadImage(image, downloadButton);
+        return;
+      }
       const deleteButton = event.target.closest('button[data-delete]');
       if (deleteButton) {
         const image = state.images.find((entry) => entry.id === deleteButton.getAttribute('data-delete'));
@@ -894,6 +947,7 @@
     ui.lightboxClose.addEventListener('click', closeLightbox);
     ui.lightboxPrev.addEventListener('click', () => stepLightbox(-1));
     ui.lightboxNext.addEventListener('click', () => stepLightbox(1));
+    ui.lightboxDownload.addEventListener('click', downloadCurrentImage);
     // Clicking the backdrop (but not the image/controls) closes the lightbox.
     ui.lightbox.addEventListener('click', (event) => {
       if (event.target === ui.lightbox || event.target.classList.contains('lightbox-stage')) closeLightbox();

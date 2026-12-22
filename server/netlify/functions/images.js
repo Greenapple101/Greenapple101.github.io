@@ -140,6 +140,12 @@ function normalizeGroup(value) {
   return cleanText(value, 16) || '默认';
 }
 
+// 图片所在区域：inner =「绿色健康小清新」隐藏区，outer = 外面。
+// 旧数据没有 zone 字段，统一按 inner 处理（这些是用户想隐藏的图）。
+function normalizeZone(value) {
+  return value === 'outer' ? 'outer' : 'inner';
+}
+
 function normalizeName(value) {
   return cleanText(value, 120) || 'image';
 }
@@ -371,6 +377,7 @@ async function signUpload(payload) {
   assertR2Configured();
   const files = Array.isArray(payload.files) ? payload.files : [];
   const group = normalizeGroup(payload.group);
+  const zone = normalizeZone(payload.zone);
   if (!files.length) throw new ApiError(400, 'invalid_files', '请先选择要上传的图片。');
   if (files.length > MAX_IMAGES) throw new ApiError(413, 'too_many_images', '一次上传数量太多。');
 
@@ -392,6 +399,7 @@ async function signUpload(payload) {
       type,
       size,
       group,
+      zone,
       uploadUrl: presignPut(key),
       publicUrl: publicUrlOf(key)
     };
@@ -421,6 +429,7 @@ async function confirmUpload(payload) {
       type,
       size: Number.isFinite(size) && size > 0 ? size : 0,
       group: normalizeGroup(item.group),
+      zone: normalizeZone(item.zone),
       date: todayISO()
     };
   });
@@ -446,7 +455,8 @@ async function updateImage(payload) {
   if (!id) throw new ApiError(400, 'invalid_id', '缺少要编辑的图片。');
   const hasName = Object.prototype.hasOwnProperty.call(payload, 'name');
   const hasGroup = Object.prototype.hasOwnProperty.call(payload, 'group');
-  if (!hasName && !hasGroup) throw new ApiError(400, 'invalid_body', '没有需要修改的内容。');
+  const hasZone = Object.prototype.hasOwnProperty.call(payload, 'zone');
+  if (!hasName && !hasGroup && !hasZone) throw new ApiError(400, 'invalid_body', '没有需要修改的内容。');
 
   return mutateWithRetry((list) => {
     const index = list.findIndex((item) => item && String(item.id) === id);
@@ -454,6 +464,7 @@ async function updateImage(payload) {
     const updated = { ...list[index] };
     if (hasName) updated.name = normalizeName(payload.name);
     if (hasGroup) updated.group = normalizeGroup(payload.group);
+    if (hasZone) updated.zone = normalizeZone(payload.zone);
     const next = list.slice();
     next[index] = updated;
     return { images: next, message: '编辑图片：' + updated.name };
