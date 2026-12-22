@@ -140,6 +140,20 @@ function normalizeGroup(value) {
   return cleanText(value, 16) || '默认';
 }
 
+// SHA-256 内容哈希（64 位十六进制）。旧图片没有该字段，去重时回退到 name+size。
+function normalizeHash(value) {
+  return typeof value === 'string' && /^[a-f0-9]{64}$/i.test(value.trim())
+    ? value.trim().toLowerCase()
+    : '';
+}
+
+// 判断两条图片记录是否为同一张：双方都有哈希时用哈希（最可靠）；
+// 否则回退到「文件名 + 大小」，以兼容没有哈希的旧图片。
+function isSameImage(a, b) {
+  if (a.hash && b.hash) return a.hash === b.hash;
+  return a.name === b.name && a.size === b.size;
+}
+
 // 图片所在区域：inner =「绿色健康小清新」隐藏区，outer = 外面。
 // 旧数据没有 zone 字段，统一按 inner 处理（这些是用户想隐藏的图）。
 function normalizeZone(value) {
@@ -400,6 +414,7 @@ async function signUpload(payload) {
       size,
       group,
       zone,
+      hash: normalizeHash(file.hash),
       uploadUrl: presignPut(key),
       publicUrl: publicUrlOf(key)
     };
@@ -430,6 +445,7 @@ async function confirmUpload(payload) {
       size: Number.isFinite(size) && size > 0 ? size : 0,
       group: normalizeGroup(item.group),
       zone: normalizeZone(item.zone),
+      hash: normalizeHash(item.hash),
       date: todayISO()
     };
   });
@@ -440,13 +456,28 @@ async function confirmUpload(payload) {
 
   return mutateWithRetry((list) => {
     const existing = new Set(list.filter((item) => item && item.id).map((item) => String(item.id)));
-    const fresh = incoming.filter((item) => !existing.has(item.id));
-    if (!fresh.length) return { images: list, message: '图片已保存' };
+    // 去重：与已上传图片内容相同的跳过；同一批上传内部相同的也只留一张。
+    const seen = [];
+    let skipped = 0;
+    const fresh = [];
+    incoming.forEach((item) => {
+      if (existing.has(item.id)) return; // 同一 id 已存在（重试场景）
+      if (list.some((old) => isSameImage(item, old)) || seen.some((prev) => isSameImage(item, prev))) {
+        skipped += 1;
+        return;
+      }
+      seen.push(item);
+      fresh.push(item);
+    });
+    if (!fresh.length) {
+      return { images: list, message: skipped ? '有 ' + skipped + ' 张重复图片，已跳过' : '图片已保存' };
+    }
     if (list.length + fresh.length > MAX_IMAGES) {
       throw new ApiError(413, 'too_many_images', '图片数量已达上限，无法继续添加。');
     }
     const images = fresh.concat(list);
-    return { images, message: '上传图片 ' + fresh.length + ' 张' };
+    const message = '上传图片 ' + fresh.length + ' 张' + (skipped ? '，跳过重复 ' + skipped + ' 张' : '');
+    return { images, message };
   });
 }
 

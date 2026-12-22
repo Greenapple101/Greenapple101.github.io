@@ -162,7 +162,8 @@
       const size = Number(entry.size) || 0;
       const date = typeof entry.date === 'string' ? entry.date : '';
       const zone = entry.zone === 'outer' ? 'outer' : 'inner'; // 旧数据默认 inner（隐藏区）
-      list.push({ id, name, url, group, type, size, date, zone });
+      const hash = /^[a-f0-9]{64}$/i.test(entry.hash || '') ? String(entry.hash).toLowerCase() : '';
+      list.push({ id, name, url, group, type, size, date, zone, hash });
     });
     return list;
   }
@@ -533,18 +534,56 @@
     openDialog(ui.uploadDialog);
   }
 
-  function addFiles(fileList) {
+  // 计算文件内容的 SHA-256（Web Crypto）。不可用时返回空串，去重回退到 name+size。
+  function hashFile(file) {
+    try {
+      if (!window.crypto || !window.crypto.subtle || typeof file.arrayBuffer !== 'function') {
+        return Promise.resolve('');
+      }
+      return file.arrayBuffer().then((buffer) => window.crypto.subtle.digest('SHA-256', buffer))
+        .then((digest) => Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join(''))
+        .catch(() => '');
+    } catch (error) {
+      return Promise.resolve('');
+    }
+  }
+
+  // 同一张图片判定：双方都有哈希时用哈希（最可靠），否则回退到 name+size。
+  function isSameImage(a, b) {
+    if (a.hash && b.hash) return a.hash === b.hash;
+    return a.name === b.name && a.size === b.size;
+  }
+
+  async function addFiles(fileList) {
     const files = Array.from(fileList || []);
+    if (!files.length) return;
+    ui.startUpload.disabled = true;
+    ui.startUpload.textContent = '检查重复中…';
     let rejected = 0;
-    files.forEach((file) => {
+    let duplicate = 0;
+    const existing = state.images.slice();
+    for (const file of files) {
       if (!/^image\//i.test(file.type) || file.size > MAX_FILE_SIZE || file.size === 0) {
         rejected += 1;
-        return;
+        continue;
       }
-      state.pendingFiles.push({ name: file.name || '图片', type: file.type, size: file.size, file });
-    });
+      const hash = await hashFile(file);
+      const candidate = { name: file.name || '图片', type: file.type, size: file.size, hash };
+      // 与待上传列表内部、以及已上传图片比对，重复则跳过
+      if (state.pendingFiles.some((entry) => isSameImage(entry, candidate)) ||
+          existing.some((image) => isSameImage(image, candidate))) {
+        duplicate += 1;
+        continue;
+      }
+      state.pendingFiles.push({ name: candidate.name, type: candidate.type, size: candidate.size, hash, file });
+    }
     renderUploadList();
-    if (rejected) toast(rejected + ' 个文件被跳过（仅支持图片，单张 ≤100 MB）', true);
+    ui.startUpload.disabled = state.uploading;
+    ui.startUpload.textContent = state.uploading ? '正在上传…' : '开始上传';
+    const notes = [];
+    if (duplicate) notes.push('跳过 ' + duplicate + ' 张重复图片（含已上传的）');
+    if (rejected) notes.push(rejected + ' 张无效（仅图片，单张 ≤100 MB）');
+    if (notes.length) toast(notes.join('；'), rejected > 0);
   }
 
   function setUploadBusy(busy) {
@@ -600,7 +639,7 @@
 
     try {
       const zone = currentZone();
-      const files = state.pendingFiles.map((entry) => ({ name: entry.name, type: entry.type, size: entry.size }));
+      const files = state.pendingFiles.map((entry) => ({ name: entry.name, type: entry.type, size: entry.size, hash: entry.hash || '' }));
       const signed = await apiRequest('POST', '/images/sign', { files, group, zone }, 30000);
       if (!signed || !Array.isArray(signed.uploads) || signed.uploads.length !== files.length) {
         throw createError('bad_response', { friendly: '上传服务返回了意外的结果，请重试。' });
@@ -620,7 +659,8 @@
       ui.uploadProgressText.textContent = '正在保存…';
       const items = signed.uploads.map((upload) => ({
         id: upload.id, key: upload.key, name: upload.name,
-        type: upload.type, size: upload.size, group: upload.group, zone: upload.zone || zone
+        type: upload.type, size: upload.size, group: upload.group, zone: upload.zone || zone,
+        hash: upload.hash || ''
       }));
       const saved = await apiRequest('POST', '/images/confirm', { items }, 30000);
       if (!saved || !Array.isArray(saved.images)) {
@@ -634,7 +674,7 @@
       ui.uploadProgressBar.style.width = '100%';
       if (ui.uploadDialog.open) closeDialog(ui.uploadDialog);
       render();
-      toast('已上传 ' + total + ' 张图片');
+      toast(saved && saved.message ? saved.message : '已上传 ' + total + ' 张图片');
     } catch (error) {
       showUploadError(error && error.friendly ? error.friendly : '上传失败，请稍后再试。');
     } finally {
