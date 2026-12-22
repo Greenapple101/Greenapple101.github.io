@@ -14,6 +14,7 @@
   const NEW_GROUP = '__create_new_group__';
   const GATE_LABEL = '绿色健康小清新';   // 隐藏开关：点它才显示图片
   const GATE_VALUE = '__gate__';          // sentinel value for the gate button
+  const GATE_PASSWORD = 'zxcvbnm123';     // 进入小清新的密码（简单门，防误点）
   const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB, mirrors backend
 
   const state = {
@@ -93,6 +94,13 @@
     lightboxClose: $('lightboxClose'),
     lightboxOpenNew: $('lightboxOpenNew'),
     lightboxDownload: $('lightboxDownload'),
+    gateDialog: $('gateDialog'),
+    gateForm: $('gateForm'),
+    gatePasswordInput: $('gatePasswordInput'),
+    gateError: $('gateError'),
+    gateConfirm: $('gateConfirm'),
+    gateCancel: $('gateCancel'),
+    gateClose: $('gateClose'),
     toast: $('toast')
   };
 
@@ -126,6 +134,39 @@
   function closeDialog(dialog) {
     if (typeof dialog.close === 'function') dialog.close();
     else dialog.removeAttribute('open');
+  }
+
+  function hideGateError() {
+    ui.gateError.hidden = true;
+    ui.gateError.textContent = '';
+  }
+
+  function openGateDialog() {
+    hideGateError();
+    ui.gatePasswordInput.value = '';
+    openDialog(ui.gateDialog);
+    ui.gatePasswordInput.focus();
+  }
+
+  // 实际切换区域（进入 inner 前须通过密码验证；退出 inner 免密）
+  function toggleZone() {
+    state.gateOpen = !state.gateOpen;
+    state.group = null;
+    state.q = '';
+    ui.imageSearchInput.value = '';
+    state.selectedIds.clear();
+    if (state.lightboxIndex >= 0) closeLightbox();
+    render();
+  }
+
+  function requestZoneToggle() {
+    if (state.gateOpen) {
+      // 从小清新里退出，免密
+      toggleZone();
+      return;
+    }
+    // 进入小清新，先验证密码
+    openGateDialog();
   }
 
   function toast(message, isError = false) {
@@ -843,14 +884,7 @@
     ui.imageGroupTabs.addEventListener('click', (event) => {
       const gateBtn = event.target.closest('button[data-gate]');
       if (gateBtn) {
-        state.gateOpen = !state.gateOpen;
-        // 切换区域后重置当前区的选择状态，避免跨区误操作
-        state.group = null;
-        state.q = '';
-        ui.imageSearchInput.value = '';
-        state.selectedIds.clear();
-        if (state.lightboxIndex >= 0) closeLightbox();
-        render();
+        requestZoneToggle();
         return;
       }
       const button = event.target.closest('button[data-group]');
@@ -981,6 +1015,27 @@
     ui.imageConfirmDialog.addEventListener('close', () => { state.pendingDelete = null; hideConfirmError(); });
     ui.imageConfirmDialog.addEventListener('click', (event) => {
       if (event.target === ui.imageConfirmDialog && !state.busy && ui.imageConfirmDialog.open) closeDialog(ui.imageConfirmDialog);
+    });
+
+    // Zone password dialog
+    ui.gateForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (ui.gatePasswordInput.value === GATE_PASSWORD) {
+        hideGateError();
+        if (ui.gateDialog.open) closeDialog(ui.gateDialog);
+        toggleZone();
+      } else {
+        ui.gateError.textContent = '密码不正确，请重试。';
+        ui.gateError.hidden = false;
+        ui.gatePasswordInput.value = '';
+        ui.gatePasswordInput.focus();
+      }
+    });
+    ui.gateCancel.addEventListener('click', () => { if (ui.gateDialog.open) closeDialog(ui.gateDialog); });
+    ui.gateClose.addEventListener('click', () => { if (ui.gateDialog.open) closeDialog(ui.gateDialog); });
+    ui.gateDialog.addEventListener('close', hideGateError);
+    ui.gateDialog.addEventListener('click', (event) => {
+      if (event.target === ui.gateDialog && ui.gateDialog.open) closeDialog(ui.gateDialog);
     });
 
     // Lightbox
