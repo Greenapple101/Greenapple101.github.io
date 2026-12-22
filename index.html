@@ -264,6 +264,28 @@
     </div>
   </dialog>
 
+  <!-- ================= Image lightbox ================= -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片查看" tabindex="-1" hidden>
+    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="关闭">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <div class="lightbox-counter" id="lightboxCounter"></div>
+    <button class="lightbox-nav lightbox-prev" id="lightboxPrev" type="button" aria-label="上一张">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="lightbox-stage">
+      <img class="lightbox-img" id="lightboxImg" alt="">
+    </div>
+    <button class="lightbox-nav lightbox-next" id="lightboxNext" type="button" aria-label="下一张">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+    <div class="lightbox-caption">
+      <span class="lightbox-name" id="lightboxName"></span>
+      <span class="lightbox-meta" id="lightboxMeta"></span>
+      <a class="lightbox-open-new" id="lightboxOpenNew" href="#" target="_blank" rel="noopener noreferrer">打开原图 ↗</a>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="assets/js/app.js"></script>

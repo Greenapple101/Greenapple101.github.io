@@ -26,6 +26,7 @@
     busy: false,
     uploading: false,
     activeView: 'links',
+    lightboxIndex: -1,   // index within the currently filtered list
     toastTimer: null
   };
 
@@ -79,6 +80,15 @@
     imageConfirmError: $('imageConfirmError'),
     imageConfirmCancel: $('imageConfirmCancel'),
     imageConfirmDelete: $('imageConfirmDelete'),
+    lightbox: $('lightbox'),
+    lightboxImg: $('lightboxImg'),
+    lightboxName: $('lightboxName'),
+    lightboxMeta: $('lightboxMeta'),
+    lightboxCounter: $('lightboxCounter'),
+    lightboxPrev: $('lightboxPrev'),
+    lightboxNext: $('lightboxNext'),
+    lightboxClose: $('lightboxClose'),
+    lightboxOpenNew: $('lightboxOpenNew'),
     toast: $('toast')
   };
 
@@ -229,6 +239,55 @@
 
   /* ---------- rendering ---------- */
 
+  /* ---------- lightbox ---------- */
+
+  function lightboxList() {
+    return filteredImages();
+  }
+
+  function renderLightbox() {
+    const list = lightboxList();
+    if (state.lightboxIndex < 0 || state.lightboxIndex >= list.length) {
+      closeLightbox();
+      return;
+    }
+    const image = list[state.lightboxIndex];
+    ui.lightboxImg.src = image.url;
+    ui.lightboxImg.alt = image.name;
+    ui.lightboxName.textContent = image.name;
+    ui.lightboxMeta.textContent = image.group + ' · ' + formatSize(image.size);
+    ui.lightboxCounter.textContent = (state.lightboxIndex + 1) + ' / ' + list.length;
+    const multiple = list.length > 1;
+    ui.lightboxPrev.hidden = !multiple;
+    ui.lightboxNext.hidden = !multiple;
+    ui.lightboxOpenNew.href = image.url;
+  }
+
+  function openLightbox(id) {
+    const list = lightboxList();
+    const index = list.findIndex((image) => image.id === id);
+    if (index === -1) return;
+    state.lightboxIndex = index;
+    renderLightbox();
+    ui.lightbox.hidden = false;
+    document.body.classList.add('lightbox-open');
+    if (typeof ui.lightbox.focus === 'function') ui.lightbox.focus();
+  }
+
+  function closeLightbox() {
+    state.lightboxIndex = -1;
+    ui.lightbox.hidden = true;
+    ui.lightboxImg.removeAttribute('src');
+    document.body.classList.remove('lightbox-open');
+  }
+
+  function stepLightbox(delta) {
+    const list = lightboxList();
+    if (!list.length) return;
+    state.lightboxIndex = (state.lightboxIndex + delta + list.length) % list.length;
+    renderLightbox();
+  }
+
   function renderGroupTabs() {
     const groups = groupsInUse();
     if (state.group && !groups.includes(state.group)) state.group = null;
@@ -254,7 +313,7 @@
     return [
       '<li class="image-card' + (selected ? ' is-selected' : '') + '" data-id="' + id + '">',
       '<label class="image-check"><input type="checkbox" class="select-box" data-select="' + id + '" aria-label="' + escapeHtml('选择：' + image.name) + '"' + (selected ? ' checked' : '') + '></label>',
-      '<a class="image-thumb" href="' + url + '" target="_blank" rel="noopener noreferrer" aria-label="' + escapeHtml('查看大图：' + image.name) + '">',
+      '<a class="image-thumb" href="' + url + '" data-view="' + id + '" aria-label="' + escapeHtml('查看大图：' + image.name) + '">',
       isImage
         ? '<img src="' + url + '" alt="' + name + '" loading="lazy" decoding="async">'
         : '<span class="image-file">' + name + '</span>',
@@ -320,6 +379,9 @@
     } else {
       ui.imageEmpty.hidden = true;
     }
+
+    // Keep an open lightbox in sync with the current filter.
+    if (state.lightboxIndex >= 0) renderLightbox();
   }
 
   function showLoadError(error) {
@@ -726,6 +788,13 @@
 
     // Grid: edit / delete / select
     ui.imageGrid.addEventListener('click', (event) => {
+      // Thumbnail click -> open lightbox in-page instead of navigating away.
+      const thumb = event.target.closest('a.image-thumb[data-view]');
+      if (thumb) {
+        event.preventDefault();
+        openLightbox(thumb.getAttribute('data-view'));
+        return;
+      }
       const editButton = event.target.closest('button[data-edit]');
       if (editButton) {
         const image = state.images.find((entry) => entry.id === editButton.getAttribute('data-edit'));
@@ -787,6 +856,21 @@
     ui.imageConfirmDialog.addEventListener('close', () => { state.pendingDelete = null; hideConfirmError(); });
     ui.imageConfirmDialog.addEventListener('click', (event) => {
       if (event.target === ui.imageConfirmDialog && !state.busy && ui.imageConfirmDialog.open) closeDialog(ui.imageConfirmDialog);
+    });
+
+    // Lightbox
+    ui.lightboxClose.addEventListener('click', closeLightbox);
+    ui.lightboxPrev.addEventListener('click', () => stepLightbox(-1));
+    ui.lightboxNext.addEventListener('click', () => stepLightbox(1));
+    // Clicking the backdrop (but not the image/controls) closes the lightbox.
+    ui.lightbox.addEventListener('click', (event) => {
+      if (event.target === ui.lightbox || event.target.classList.contains('lightbox-stage')) closeLightbox();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (state.lightboxIndex < 0) return;
+      if (event.key === 'Escape') { event.preventDefault(); closeLightbox(); }
+      else if (event.key === 'ArrowLeft') { event.preventDefault(); stepLightbox(-1); }
+      else if (event.key === 'ArrowRight') { event.preventDefault(); stepLightbox(1); }
     });
   }
 
