@@ -380,6 +380,33 @@ main {
   color: var(--accent-strong);
 }
 
+/* ---------- hidden-content gate ---------- */
+
+.gate-toggle {
+  position: relative;
+  margin-bottom: 4px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-soft);
+}
+
+.gate-toggle .category-name {
+  font-weight: 600;
+}
+
+.gate-toggle .gate-mark {
+  flex: none;
+  margin-left: auto;
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0.75;
+}
+
+.gate-toggle.is-open {
+  border-color: rgba(196, 98, 46, 0.45);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
 /* ---------- content head ---------- */
 
 .content {

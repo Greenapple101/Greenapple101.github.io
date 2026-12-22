@@ -12,6 +12,8 @@
   const IMAGES_FILE = 'data/images.json';
   const DEFAULT_GROUP = '默认';
   const NEW_GROUP = '__create_new_group__';
+  const GATE_LABEL = '绿色健康小清新';   // 隐藏开关：点它才显示图片
+  const GATE_VALUE = '__gate__';          // sentinel value for the gate button
   const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB, mirrors backend
 
   const state = {
@@ -26,6 +28,7 @@
     busy: false,
     uploading: false,
     activeView: 'links',
+    gateOpen: false,     // 图片隐藏开关：默认关闭，刷新后重新上锁
     lightboxIndex: -1,   // index within the currently filtered list
     toastTimer: null
   };
@@ -180,6 +183,7 @@
   }
 
   function filteredImages() {
+    if (!state.gateOpen) return [];   // 开关未打开：不显示任何图片
     const q = state.q.trim().toLowerCase();
     return state.images.filter((image) => {
       if (state.group && image.group !== state.group) return false;
@@ -289,12 +293,22 @@
   }
 
   function renderGroupTabs() {
+    // 隐藏开关按钮：始终在分组栏最上方
+    const gateHtml = '<button class="category-item gate-toggle' + (state.gateOpen ? ' is-open' : '') + '" type="button" data-gate="1" aria-pressed="' + state.gateOpen + '">' +
+      '<span class="category-name">' + escapeHtml(GATE_LABEL) + '</span>' +
+      '<span class="gate-mark" aria-hidden="true">' + (state.gateOpen ? '🔓' : '🔒') + '</span></button>';
+
+    if (!state.gateOpen) {
+      ui.imageGroupTabs.innerHTML = gateHtml;
+      return;
+    }
+
     const groups = groupsInUse();
     if (state.group && !groups.includes(state.group)) state.group = null;
     const counts = {};
     state.images.forEach((image) => { counts[image.group] = (counts[image.group] || 0) + 1; });
 
-    let html = '<button class="category-item' + (state.group === null ? ' is-active' : '') + '" type="button" data-group="" aria-pressed="' + (state.group === null) + '">' +
+    let html = gateHtml + '<button class="category-item' + (state.group === null ? ' is-active' : '') + '" type="button" data-group="" aria-pressed="' + (state.group === null) + '">' +
       '<span class="category-name">全部</span><span class="category-count">' + state.images.length + '</span></button>';
     groups.forEach((group) => {
       const active = state.group === group;
@@ -362,19 +376,23 @@
     const searching = state.q.trim().length > 0;
     const filtering = searching || state.group !== null;
 
+    const gated = !state.gateOpen;
     ui.imageContentTitle.textContent = state.group || '全部图片';
-    ui.imageCount.textContent = filtering ? '找到 ' + list.length + ' 张' : '共 ' + state.images.length + ' 张图片';
+    ui.imageCount.textContent = gated ? '已隐藏' : (filtering ? '找到 ' + list.length + ' 张' : '共 ' + state.images.length + ' 张图片');
     ui.imageGrid.innerHTML = list.map(imageCardMarkup).join('');
     ui.imageGrid.hidden = list.length === 0;
     ui.imageLoadError.hidden = true;
+    ui.imageSearchInput.disabled = gated;
     fillMoveGroupOptions();
     updateBulkBar();
     if (state.busy) setBulkBusy(true);
 
     if (list.length === 0) {
-      ui.imageEmpty.innerHTML = state.images.length === 0
-        ? '<strong>还没有图片</strong><span>点右上角“上传图片”，把喜欢的图放进来吧。</span>'
-        : '<strong>没有找到匹配的图片</strong><span>换个关键词或分组试试看。</span>';
+      ui.imageEmpty.innerHTML = gated
+        ? '<strong>图片已隐藏</strong><span>点左侧「' + escapeHtml(GATE_LABEL) + '」即可查看全部图片。</span>'
+        : state.images.length === 0
+          ? '<strong>还没有图片</strong><span>点右上角“上传图片”，把喜欢的图放进来吧。</span>'
+          : '<strong>没有找到匹配的图片</strong><span>换个关键词或分组试试看。</span>';
       ui.imageEmpty.hidden = false;
     } else {
       ui.imageEmpty.hidden = true;
@@ -732,8 +750,22 @@
     ui.tabLinks.addEventListener('click', () => setView('links'));
     ui.tabImages.addEventListener('click', () => setView('images'));
 
-    // Group filter + search
+    // Gate toggle + group filter + search
     ui.imageGroupTabs.addEventListener('click', (event) => {
+      const gateBtn = event.target.closest('button[data-gate]');
+      if (gateBtn) {
+        state.gateOpen = !state.gateOpen;
+        if (!state.gateOpen) {
+          state.group = null;
+          state.q = '';
+          ui.imageSearchInput.value = '';
+          state.selectedIds.clear();
+          if (state.lightboxIndex >= 0) closeLightbox();
+        }
+        render();
+        return;
+      }
+      if (!state.gateOpen) return;
       const button = event.target.closest('button[data-group]');
       if (!button) return;
       state.group = button.getAttribute('data-group') || null;
