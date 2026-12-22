@@ -80,7 +80,7 @@ server/
 | `GITHUB_OWNER` / `GITHUB_REPO` / `GITHUB_BRANCH` / `GITHUB_PATH` | 否 | `Greenapple101` / `Greenapple101.github.io` / `main` / `data/links.json` | 数据所在仓库与文件 |
 | `GITHUB_IMAGES_PATH` | 否 | `data/images.json` | 图片元数据文件路径 |
 | `MAX_LINKS` | 否 | `500` | 最多允许的网址数量 |
-| `MAX_IMAGES` | 否 | `500` | 最多允许的图片数量 |
+| `MAX_IMAGES` | 否 | `500` | 最多允许的图片数量（当前已设为 `5000`） |
 | `MAX_IMAGE_SIZE` | 否 | `104857600` | 单张图片字节上限（默认 100 MB） |
 | `RATE_LIMIT_PER_MINUTE` | 否 | `30` | 每个 IP 每分钟写操作上限（单实例内存计数） |
 | `R2_ACCESS_KEY_ID` | 图片必填 | — | R2 API 令牌的 Access Key ID（**secret**，只在服务端） |
