@@ -1,17 +1,5 @@
 [
   {
-    "id": "img-mxyhd1n5-fe09e0e8",
-    "name": "d1.png",
-    "key": "images/202612/img-mxyhd1n5-fe09e0e8-d1.png",
-    "url": "https://pub-82ac196c915a4b8ba7dd411f1d6e42de.r2.dev/images/202612/img-mxyhd1n5-fe09e0e8-d1.png",
-    "type": "image/png",
-    "size": 42,
-    "group": "去重测试",
-    "zone": "outer",
-    "hash": "017c98d4988f219f9dc2369ee143dcb392640cdbbe81277f4d2f55d35ccee690",
-    "date": "2026-12-22"
-  },
-  {
     "id": "img-mxygx9nu-d9b8a108",
     "name": "ComfyUI_02573_.png",
     "key": "images/202612/img-mxygx9nu-d9b8a108-ComfyUI_02573_.png",
