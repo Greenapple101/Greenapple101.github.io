@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title></title>
-  <meta name="description" content="一些常用的网址，随手存在这里，也分享给你。">
+  <meta name="description" content="一些常用的网址和图片，随手存在这里，也分享给你。">
   <meta name="author" content="Greenapple101">
   <meta name="theme-color" content="#faf8f4">
   <meta property="og:type" content="website">
-  <meta property="og:description" content="一些常用的网址，随手存在这里，也分享给你。">
+  <meta property="og:description" content="一些常用的网址和图片，随手存在这里，也分享给你。">
   <meta property="og:locale" content="zh_CN">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="assets/css/style.css">
@@ -19,15 +19,27 @@
   <header class="site-header">
     <div class="wrap header-inner">
       <p class="top-desc" data-site="description">一些常用的网址，随手存在这里，也分享给你。</p>
-      <button class="btn btn-add" id="addBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        添加网址
-      </button>
+      <div class="header-actions">
+        <div class="view-switch" id="viewSwitch" role="tablist" aria-label="内容类型">
+          <button class="view-tab is-active" id="tabLinks" type="button" role="tab" aria-selected="true" data-view="links">网址</button>
+          <button class="view-tab" id="tabImages" type="button" role="tab" aria-selected="false" data-view="images">图片</button>
+        </div>
+        <button class="btn btn-add" id="addBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          添加网址
+        </button>
+        <button class="btn btn-add" id="uploadBtn" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          上传图片
+        </button>
+      </div>
     </div>
   </header>
 
   <main class="wrap" id="main">
-    <div class="app-layout">
+
+    <!-- ============ 网址视图 ============ -->
+    <div class="app-layout" id="viewLinks">
       <aside class="sidebar" aria-label="分类">
         <div class="sidebar-head">
           <span class="sidebar-title">分类</span>
@@ -68,6 +80,48 @@
         <noscript>
           <p class="noscript">需要启用 JavaScript 才能显示网址列表，请开启后再刷新。</p>
         </noscript>
+      </section>
+    </div>
+
+    <!-- ============ 图片视图 ============ -->
+    <div class="app-layout" id="viewImages" hidden>
+      <aside class="sidebar" aria-label="图片分组">
+        <div class="sidebar-head">
+          <span class="sidebar-title">分组</span>
+          <span class="sidebar-eyebrow">GROUPS</span>
+        </div>
+        <nav class="category-list" id="imageGroupTabs" aria-label="按分组筛选"></nav>
+      </aside>
+
+      <section class="content" aria-label="图片列表">
+        <div class="content-head">
+          <div class="content-title-wrap">
+            <h1 class="content-title" id="imageContentTitle">全部图片</h1>
+            <p class="count" id="imageCount" aria-live="polite">正在加载…</p>
+          </div>
+          <label class="search" for="imageSearchInput">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            <span class="sr-only">搜索图片</span>
+            <input id="imageSearchInput" type="search" placeholder="搜索图片名称或分组" autocomplete="off" spellcheck="false" enterkeyhint="search">
+          </label>
+        </div>
+
+        <div class="bulk-bar" id="imageBulkBar" hidden>
+          <label class="bulk-all"><input type="checkbox" class="select-box" id="imageSelectAll"> 全选本页</label>
+          <span class="bulk-count" id="imageBulkCount">已选 0 项</span>
+          <select class="bulk-move-select" id="imageMoveGroup" aria-label="移动到分组"></select>
+          <button class="btn btn-plain" id="imageBulkMove" type="button">移动</button>
+          <button class="btn btn-danger" id="imageBulkDelete" type="button">删除</button>
+          <button class="btn btn-plain" id="imageBulkClear" type="button">取消选择</button>
+        </div>
+
+        <ul class="image-grid" id="imageGrid" aria-live="polite"></ul>
+        <div class="empty" id="imageEmpty" hidden></div>
+        <div class="empty" id="imageLoadError" hidden>
+          <strong>图片没有加载出来</strong>
+          <span>可能是网络不太稳定，稍后再试一次吧。</span>
+          <button class="btn btn-plain" id="imageRetryBtn" type="button">重新加载</button>
+        </div>
       </section>
     </div>
   </main>
@@ -136,8 +190,83 @@
     </div>
   </dialog>
 
+  <!-- ================= Upload images dialog ================= -->
+  <dialog class="dialog" id="uploadDialog" aria-labelledby="uploadTitle">
+    <div class="form">
+      <div class="dialog-head">
+        <h2 id="uploadTitle">上传图片</h2>
+        <button class="icon-btn" id="closeUpload" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="field">
+        <label for="uploadGroupInput">分组</label>
+        <select id="uploadGroupInput"></select>
+        <input id="uploadNewGroupInput" type="text" maxlength="16" placeholder="输入新分组名称" autocomplete="off" hidden>
+      </div>
+      <div class="field">
+        <label>选择图片 <span>可多选，原图上传不压缩，单张最大 100 MB</span></label>
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <span>点击选择图片，或把图片拖到这里</span>
+          <input id="fileInput" type="file" accept="image/*" multiple hidden>
+        </label>
+      </div>
+      <ul class="upload-list" id="uploadList"></ul>
+      <p class="error" id="uploadError" role="alert" hidden></p>
+      <div class="upload-progress" id="uploadProgress" hidden>
+        <div class="upload-progress-bar" id="uploadProgressBar"></div>
+        <span class="upload-progress-text" id="uploadProgressText">正在上传…</span>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-plain" id="cancelUpload" type="button">取消</button>
+        <button class="btn btn-dark" id="startUpload" type="button">开始上传</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ================= Edit image dialog ================= -->
+  <dialog class="dialog dialog-small" id="imageEditDialog" aria-labelledby="imageEditTitle">
+    <form class="form" id="imageEditForm" novalidate>
+      <div class="dialog-head">
+        <h2 id="imageEditTitle">编辑图片</h2>
+        <button class="icon-btn" id="closeImageEdit" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="field">
+        <label for="imageNameInput">名称</label>
+        <input id="imageNameInput" type="text" maxlength="120" placeholder="图片名称" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="imageGroupInput">分组</label>
+        <select id="imageGroupEditInput"></select>
+        <input id="imageNewGroupInput" type="text" maxlength="16" placeholder="输入新分组名称" autocomplete="off" hidden>
+      </div>
+      <p class="error" id="imageEditError" role="alert" hidden></p>
+      <div class="dialog-foot">
+        <button class="btn btn-plain" id="cancelImageEdit" type="button">取消</button>
+        <button class="btn btn-dark" id="saveImageEdit" type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ================= Image delete confirm dialog ================= -->
+  <dialog class="dialog dialog-small" id="imageConfirmDialog" aria-labelledby="imageConfirmTitle">
+    <div class="confirm-body">
+      <h2 id="imageConfirmTitle">删除图片？</h2>
+      <p id="imageConfirmText"></p>
+      <p class="error" id="imageConfirmError" role="alert" hidden></p>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn btn-plain" id="imageConfirmCancel" type="button">取消</button>
+      <button class="btn btn-danger" id="imageConfirmDelete" type="button">删除</button>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="assets/js/app.js"></script>
+  <script src="assets/js/images.js"></script>
 </body>
 </html>

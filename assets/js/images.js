@@ -1,0 +1,800 @@
+/* ==========================================================================
+   图片收藏
+   - 独立模块：只负责「图片」视图，不改动网址视图（app.js）
+   - 上传走 R2 预签名 URL，浏览器直传原图，不经过 Netlify、不压缩
+   - 元数据读写走 Netlify API (/api/images)，浏览器里没有任何密钥
+   ========================================================================== */
+
+(() => {
+  'use strict';
+
+  const API_BASE = (window.SHICANG_API_BASE || 'https://shicang-links.netlify.app/api').replace(/\/+$/, '');
+  const IMAGES_FILE = 'data/images.json';
+  const DEFAULT_GROUP = '默认';
+  const NEW_GROUP = '__create_new_group__';
+  const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB, mirrors backend
+
+  const state = {
+    images: [],
+    q: '',
+    group: null,
+    groupOrder: [],
+    selectedIds: new Set(),
+    pendingFiles: [],
+    editingId: null,
+    pendingDelete: null,
+    busy: false,
+    uploading: false,
+    activeView: 'links',
+    toastTimer: null
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const ui = {
+    tabLinks: $('tabLinks'),
+    tabImages: $('tabImages'),
+    addBtn: $('addBtn'),
+    uploadBtn: $('uploadBtn'),
+    viewLinks: $('viewLinks'),
+    viewImages: $('viewImages'),
+    imageGroupTabs: $('imageGroupTabs'),
+    imageContentTitle: $('imageContentTitle'),
+    imageCount: $('imageCount'),
+    imageSearchInput: $('imageSearchInput'),
+    imageGrid: $('imageGrid'),
+    imageEmpty: $('imageEmpty'),
+    imageLoadError: $('imageLoadError'),
+    imageRetryBtn: $('imageRetryBtn'),
+    imageBulkBar: $('imageBulkBar'),
+    imageBulkCount: $('imageBulkCount'),
+    imageSelectAll: $('imageSelectAll'),
+    imageMoveGroup: $('imageMoveGroup'),
+    imageBulkMove: $('imageBulkMove'),
+    imageBulkDelete: $('imageBulkDelete'),
+    imageBulkClear: $('imageBulkClear'),
+    uploadDialog: $('uploadDialog'),
+    uploadGroupInput: $('uploadGroupInput'),
+    uploadNewGroupInput: $('uploadNewGroupInput'),
+    dropzone: $('dropzone'),
+    fileInput: $('fileInput'),
+    uploadList: $('uploadList'),
+    uploadError: $('uploadError'),
+    uploadProgress: $('uploadProgress'),
+    uploadProgressBar: $('uploadProgressBar'),
+    uploadProgressText: $('uploadProgressText'),
+    closeUpload: $('closeUpload'),
+    cancelUpload: $('cancelUpload'),
+    startUpload: $('startUpload'),
+    imageEditDialog: $('imageEditDialog'),
+    imageEditForm: $('imageEditForm'),
+    imageNameInput: $('imageNameInput'),
+    imageGroupEditInput: $('imageGroupEditInput'),
+    imageNewGroupInput: $('imageNewGroupInput'),
+    imageEditError: $('imageEditError'),
+    closeImageEdit: $('closeImageEdit'),
+    cancelImageEdit: $('cancelImageEdit'),
+    saveImageEdit: $('saveImageEdit'),
+    imageConfirmDialog: $('imageConfirmDialog'),
+    imageConfirmText: $('imageConfirmText'),
+    imageConfirmError: $('imageConfirmError'),
+    imageConfirmCancel: $('imageConfirmCancel'),
+    imageConfirmDelete: $('imageConfirmDelete'),
+    toast: $('toast')
+  };
+
+  /* ---------- helpers ---------- */
+
+  const createError = (message, extra = {}) => Object.assign(new Error(message), extra);
+
+  function escapeHtml(value) {
+    return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[ch]);
+  }
+
+  function safeHttpUrl(value) {
+    if (typeof value !== 'string') return '';
+    const raw = value.trim();
+    if (!raw) return '';
+    try {
+      const url = new URL(raw);
+      return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function openDialog(dialog) {
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+  }
+
+  function closeDialog(dialog) {
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
+  }
+
+  function toast(message, isError = false) {
+    ui.toast.textContent = message;
+    ui.toast.classList.toggle('error', !!isError);
+    ui.toast.classList.add('show');
+    window.clearTimeout(state.toastTimer);
+    state.toastTimer = window.setTimeout(() => ui.toast.classList.remove('show'), isError ? 4200 : 2800);
+  }
+
+  function formatSize(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1024 / 1024).toFixed(1) + ' MB';
+  }
+
+  /* ---------- data ---------- */
+
+  function normalizeImages(raw) {
+    if (!Array.isArray(raw)) return [];
+    const seen = Object.create(null);
+    const list = [];
+    raw.forEach((entry, index) => {
+      if (!entry || typeof entry !== 'object') return;
+      const url = safeHttpUrl(entry.url);
+      if (!url) return;
+      let id = typeof entry.id === 'string' && entry.id.trim() ? entry.id.trim() : 'img-' + index;
+      while (seen[id]) id = id + '-' + index;
+      seen[id] = true;
+      const name = typeof entry.name === 'string' && entry.name.trim() ? entry.name.trim() : '图片';
+      const group = typeof entry.group === 'string' && entry.group.trim() ? entry.group.trim().slice(0, 16) : DEFAULT_GROUP;
+      const type = typeof entry.type === 'string' ? entry.type : '';
+      const size = Number(entry.size) || 0;
+      const date = typeof entry.date === 'string' ? entry.date : '';
+      list.push({ id, name, url, group, type, size, date });
+    });
+    return list;
+  }
+
+  function groupsInUse() {
+    const present = [];
+    state.images.forEach((image) => {
+      if (!present.includes(image.group)) present.push(image.group);
+    });
+    const ordered = state.groupOrder.filter((group) => present.includes(group));
+    present.forEach((group) => { if (!ordered.includes(group)) ordered.push(group); });
+    state.groupOrder = ordered;
+    return ordered;
+  }
+
+  function allGroups() {
+    const groups = groupsInUse();
+    if (!groups.includes(DEFAULT_GROUP)) groups.push(DEFAULT_GROUP);
+    return groups;
+  }
+
+  function filteredImages() {
+    const q = state.q.trim().toLowerCase();
+    return state.images.filter((image) => {
+      if (state.group && image.group !== state.group) return false;
+      if (!q) return true;
+      return [image.name, image.group, image.type].join(' ').toLowerCase().includes(q);
+    });
+  }
+
+  /* ---------- API ---------- */
+
+  async function apiRequest(method, path, payload, timeoutMs = 20000) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    let response;
+    try {
+      const options = {
+        method,
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: controller.signal
+      };
+      if (payload !== undefined) {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(payload);
+      }
+      response = await fetch(API_BASE + path, options);
+    } catch (error) {
+      throw createError('network', { friendly: '连不上保存服务，请检查网络后再试。' });
+    } finally {
+      window.clearTimeout(timer);
+    }
+    let data = null;
+    try { data = await response.json(); } catch (error) { data = null; }
+    if (!response.ok) {
+      throw createError((data && data.error) || 'request_failed', {
+        status: response.status,
+        friendly: (data && data.message) || '操作失败，请稍后再试。'
+      });
+    }
+    return data;
+  }
+
+  async function fetchImages() {
+    try {
+      const data = await apiRequest('GET', '/images');
+      if (data && Array.isArray(data.images)) return data.images;
+    } catch (error) { /* fall back to static copy */ }
+    try {
+      const response = await fetch(IMAGES_FILE, { cache: 'no-store' });
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data)) return data;
+      }
+    } catch (error) { /* ignore */ }
+    return [];
+  }
+
+  /* ---------- rendering ---------- */
+
+  function renderGroupTabs() {
+    const groups = groupsInUse();
+    if (state.group && !groups.includes(state.group)) state.group = null;
+    const counts = {};
+    state.images.forEach((image) => { counts[image.group] = (counts[image.group] || 0) + 1; });
+
+    let html = '<button class="category-item' + (state.group === null ? ' is-active' : '') + '" type="button" data-group="" aria-pressed="' + (state.group === null) + '">' +
+      '<span class="category-name">全部</span><span class="category-count">' + state.images.length + '</span></button>';
+    groups.forEach((group) => {
+      const active = state.group === group;
+      html += '<button class="category-item' + (active ? ' is-active' : '') + '" type="button" data-group="' + escapeHtml(group) + '" aria-pressed="' + active + '">' +
+        '<span class="category-name">' + escapeHtml(group) + '</span><span class="category-count">' + (counts[group] || 0) + '</span></button>';
+    });
+    ui.imageGroupTabs.innerHTML = html;
+  }
+
+  function imageCardMarkup(image) {
+    const id = escapeHtml(image.id);
+    const name = escapeHtml(image.name);
+    const url = escapeHtml(image.url);
+    const selected = state.selectedIds.has(image.id);
+    const isImage = /^image\//i.test(image.type);
+    return [
+      '<li class="image-card' + (selected ? ' is-selected' : '') + '" data-id="' + id + '">',
+      '<label class="image-check"><input type="checkbox" class="select-box" data-select="' + id + '" aria-label="' + escapeHtml('选择：' + image.name) + '"' + (selected ? ' checked' : '') + '></label>',
+      '<a class="image-thumb" href="' + url + '" target="_blank" rel="noopener noreferrer" aria-label="' + escapeHtml('查看大图：' + image.name) + '">',
+      isImage
+        ? '<img src="' + url + '" alt="' + name + '" loading="lazy" decoding="async">'
+        : '<span class="image-file">' + name + '</span>',
+      '</a>',
+      '<div class="image-meta">',
+      '<span class="image-name" title="' + name + '">' + name + '</span>',
+      '<span class="image-sub"><span class="image-group">' + escapeHtml(image.group) + '</span> · ' + escapeHtml(formatSize(image.size)) + '</span>',
+      '</div>',
+      '<div class="image-actions">',
+      '<button class="row-btn" type="button" data-edit="' + id + '" aria-label="' + escapeHtml('编辑：' + image.name) + '">编辑</button>',
+      '<button class="row-btn row-btn-danger" type="button" data-delete="' + id + '" aria-label="' + escapeHtml('删除：' + image.name) + '">删除</button>',
+      '</div>',
+      '</li>'
+    ].join('');
+  }
+
+  function updateBulkBar() {
+    const count = state.selectedIds.size;
+    ui.imageBulkBar.hidden = count === 0;
+    ui.imageBulkCount.textContent = '已选 ' + count + ' 项';
+    ui.imageGrid.querySelectorAll('.image-card').forEach((card) => {
+      card.classList.toggle('is-selected', state.selectedIds.has(card.getAttribute('data-id')));
+    });
+    const boxes = Array.from(ui.imageGrid.querySelectorAll('input[data-select]'));
+    ui.imageSelectAll.checked = boxes.length > 0 && boxes.every((box) => box.checked);
+    ui.imageSelectAll.indeterminate = boxes.some((box) => box.checked) && !ui.imageSelectAll.checked;
+  }
+
+  function setBulkBusy(busy) {
+    [ui.imageSelectAll, ui.imageBulkMove, ui.imageBulkDelete, ui.imageBulkClear].forEach((node) => { node.disabled = busy; });
+    ui.imageGrid.querySelectorAll('.select-box, .row-btn').forEach((node) => { node.disabled = busy; });
+  }
+
+  function fillMoveGroupOptions() {
+    const groups = allGroups();
+    ui.imageMoveGroup.innerHTML = groups.map((group) =>
+      '<option value="' + escapeHtml(group) + '">' + escapeHtml(group) + '</option>'
+    ).join('');
+  }
+
+  function render() {
+    renderGroupTabs();
+    const validIds = new Set(state.images.map((image) => image.id));
+    Array.from(state.selectedIds).forEach((id) => { if (!validIds.has(id)) state.selectedIds.delete(id); });
+    const list = filteredImages();
+    const searching = state.q.trim().length > 0;
+    const filtering = searching || state.group !== null;
+
+    ui.imageContentTitle.textContent = state.group || '全部图片';
+    ui.imageCount.textContent = filtering ? '找到 ' + list.length + ' 张' : '共 ' + state.images.length + ' 张图片';
+    ui.imageGrid.innerHTML = list.map(imageCardMarkup).join('');
+    ui.imageGrid.hidden = list.length === 0;
+    ui.imageLoadError.hidden = true;
+    fillMoveGroupOptions();
+    updateBulkBar();
+    if (state.busy) setBulkBusy(true);
+
+    if (list.length === 0) {
+      ui.imageEmpty.innerHTML = state.images.length === 0
+        ? '<strong>还没有图片</strong><span>点右上角“上传图片”，把喜欢的图放进来吧。</span>'
+        : '<strong>没有找到匹配的图片</strong><span>换个关键词或分组试试看。</span>';
+      ui.imageEmpty.hidden = false;
+    } else {
+      ui.imageEmpty.hidden = true;
+    }
+  }
+
+  function showLoadError(error) {
+    if (window.console && console.error) console.error('[images] 图片加载失败', error);
+    ui.imageGrid.hidden = true;
+    ui.imageEmpty.hidden = true;
+    ui.imageLoadError.hidden = false;
+    ui.imageCount.textContent = '加载失败';
+  }
+
+  async function load() {
+    try {
+      state.images = normalizeImages(await fetchImages());
+      render();
+    } catch (error) {
+      showLoadError(error);
+    }
+  }
+
+  /* ---------- view switching ---------- */
+
+  function setView(view) {
+    state.activeView = view === 'images' ? 'images' : 'links';
+    const isImages = state.activeView === 'images';
+    ui.viewLinks.hidden = isImages;
+    ui.viewImages.hidden = !isImages;
+    ui.addBtn.hidden = isImages;
+    ui.uploadBtn.hidden = !isImages;
+    ui.tabLinks.classList.toggle('is-active', !isImages);
+    ui.tabImages.classList.toggle('is-active', isImages);
+    ui.tabLinks.setAttribute('aria-selected', String(!isImages));
+    ui.tabImages.setAttribute('aria-selected', String(isImages));
+    if (isImages) load();
+  }
+
+  /* ---------- upload ---------- */
+
+  function fillUploadGroups() {
+    const groups = allGroups();
+    let html = '';
+    groups.forEach((group) => {
+      html += '<option value="' + escapeHtml(group) + '">' + escapeHtml(group) + '</option>';
+    });
+    html += '<option value="' + NEW_GROUP + '">＋ 新建分组…</option>';
+    ui.uploadGroupInput.innerHTML = html;
+    const preferred = state.group && groups.includes(state.group) ? state.group : DEFAULT_GROUP;
+    ui.uploadGroupInput.value = preferred;
+    ui.uploadNewGroupInput.value = '';
+    ui.uploadNewGroupInput.hidden = true;
+  }
+
+  function renderUploadList() {
+    if (!state.pendingFiles.length) {
+      ui.uploadList.innerHTML = '';
+      return;
+    }
+    ui.uploadList.innerHTML = state.pendingFiles.map((file, index) =>
+      '<li class="upload-item"><span class="upload-item-name">' + escapeHtml(file.name) + '</span>' +
+      '<span class="upload-item-size">' + escapeHtml(formatSize(file.size)) + '</span>' +
+      '<button class="upload-item-remove" type="button" data-remove="' + index + '" aria-label="' + escapeHtml('移除 ' + file.name) + '">×</button></li>'
+    ).join('');
+  }
+
+  function showUploadError(message) {
+    ui.uploadError.textContent = message;
+    ui.uploadError.hidden = false;
+  }
+
+  function hideUploadError() {
+    ui.uploadError.hidden = true;
+    ui.uploadError.textContent = '';
+  }
+
+  function openUploadDialog() {
+    if (state.uploading) return;
+    state.pendingFiles = [];
+    ui.fileInput.value = '';
+    hideUploadError();
+    ui.uploadProgress.hidden = true;
+    ui.uploadProgressBar.style.width = '0%';
+    fillUploadGroups();
+    renderUploadList();
+    openDialog(ui.uploadDialog);
+  }
+
+  function addFiles(fileList) {
+    const files = Array.from(fileList || []);
+    let rejected = 0;
+    files.forEach((file) => {
+      if (!/^image\//i.test(file.type) || file.size > MAX_FILE_SIZE || file.size === 0) {
+        rejected += 1;
+        return;
+      }
+      state.pendingFiles.push({ name: file.name || '图片', type: file.type, size: file.size, file });
+    });
+    renderUploadList();
+    if (rejected) toast(rejected + ' 个文件被跳过（仅支持图片，单张 ≤100 MB）', true);
+  }
+
+  function setUploadBusy(busy) {
+    state.uploading = busy;
+    ui.startUpload.disabled = busy;
+    ui.closeUpload.disabled = busy;
+    ui.cancelUpload.disabled = busy;
+    ui.fileInput.disabled = busy;
+    ui.uploadGroupInput.disabled = busy;
+    ui.uploadNewGroupInput.disabled = busy;
+    ui.startUpload.textContent = busy ? '正在上传…' : '开始上传';
+    ui.uploadDialog.setAttribute('aria-busy', busy ? 'true' : 'false');
+  }
+
+  function uploadOne(url, file) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('PUT', url, true);
+      // No Authorization header: the signature is in the URL query string.
+      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) resolve();
+        else reject(new Error('上传失败（' + xhr.status + '）'));
+      };
+      xhr.onerror = () => reject(new Error('网络错误，上传失败'));
+      xhr.onabort = () => reject(new Error('上传已取消'));
+      xhr.send(file);
+    });
+  }
+
+  async function startUpload() {
+    if (state.uploading) return;
+    hideUploadError();
+    if (!state.pendingFiles.length) {
+      showUploadError('请先选择要上传的图片。');
+      return;
+    }
+    let group = ui.uploadGroupInput.value;
+    if (group === NEW_GROUP) {
+      group = ui.uploadNewGroupInput.value.trim().slice(0, 16);
+      if (!group) {
+        showUploadError('请填写新分组名称，或者选择一个已有分组。');
+        ui.uploadNewGroupInput.focus();
+        return;
+      }
+    }
+    if (!group) group = DEFAULT_GROUP;
+
+    setUploadBusy(true);
+    ui.uploadProgress.hidden = false;
+    ui.uploadProgressBar.style.width = '0%';
+    ui.uploadProgressText.textContent = '正在准备上传…';
+
+    try {
+      const files = state.pendingFiles.map((entry) => ({ name: entry.name, type: entry.type, size: entry.size }));
+      const signed = await apiRequest('POST', '/images/sign', { files, group }, 30000);
+      if (!signed || !Array.isArray(signed.uploads) || signed.uploads.length !== files.length) {
+        throw createError('bad_response', { friendly: '上传服务返回了意外的结果，请重试。' });
+      }
+
+      let done = 0;
+      const total = signed.uploads.length;
+      for (let i = 0; i < total; i += 1) {
+        const upload = signed.uploads[i];
+        const fileEntry = state.pendingFiles[i];
+        ui.uploadProgressText.textContent = '正在上传 ' + (i + 1) + ' / ' + total + '：' + fileEntry.name;
+        await uploadOne(upload.uploadUrl, fileEntry.file);
+        done += 1;
+        ui.uploadProgressBar.style.width = Math.round((done / total) * 70) + '%';
+      }
+
+      ui.uploadProgressText.textContent = '正在保存…';
+      const items = signed.uploads.map((upload) => ({
+        id: upload.id, key: upload.key, name: upload.name,
+        type: upload.type, size: upload.size, group: upload.group
+      }));
+      const saved = await apiRequest('POST', '/images/confirm', { items }, 30000);
+      if (!saved || !Array.isArray(saved.images)) {
+        throw createError('bad_response', { friendly: '保存失败，请刷新后再试。' });
+      }
+
+      state.images = normalizeImages(saved.images);
+      state.group = null;
+      state.q = '';
+      ui.imageSearchInput.value = '';
+      ui.uploadProgressBar.style.width = '100%';
+      if (ui.uploadDialog.open) closeDialog(ui.uploadDialog);
+      render();
+      toast('已上传 ' + total + ' 张图片');
+    } catch (error) {
+      showUploadError(error && error.friendly ? error.friendly : '上传失败，请稍后再试。');
+    } finally {
+      setUploadBusy(false);
+    }
+  }
+
+  /* ---------- edit image ---------- */
+
+  function fillEditGroups(selected) {
+    const groups = allGroups();
+    let html = '';
+    groups.forEach((group) => {
+      html += '<option value="' + escapeHtml(group) + '">' + escapeHtml(group) + '</option>';
+    });
+    html += '<option value="' + NEW_GROUP + '">＋ 新建分组…</option>';
+    ui.imageGroupEditInput.innerHTML = html;
+    ui.imageGroupEditInput.value = groups.includes(selected) ? selected : DEFAULT_GROUP;
+    ui.imageNewGroupInput.value = '';
+    ui.imageNewGroupInput.hidden = true;
+  }
+
+  function showEditError(message) {
+    ui.imageEditError.textContent = message;
+    ui.imageEditError.hidden = false;
+  }
+
+  function hideEditError() {
+    ui.imageEditError.hidden = true;
+    ui.imageEditError.textContent = '';
+  }
+
+  function openEditDialog(image) {
+    if (state.busy || !image) return;
+    state.editingId = image.id;
+    hideEditError();
+    ui.imageNameInput.value = image.name;
+    fillEditGroups(image.group);
+    openDialog(ui.imageEditDialog);
+    window.setTimeout(() => { if (!state.busy) ui.imageNameInput.focus(); }, 40);
+  }
+
+  async function saveEdit() {
+    if (state.busy) return;
+    hideEditError();
+    const name = ui.imageNameInput.value.trim();
+    if (!name) {
+      showEditError('请填写图片名称。');
+      ui.imageNameInput.focus();
+      return;
+    }
+    let group = ui.imageGroupEditInput.value;
+    if (group === NEW_GROUP) {
+      group = ui.imageNewGroupInput.value.trim().slice(0, 16);
+      if (!group) {
+        showEditError('请填写新分组名称，或者选择一个已有分组。');
+        ui.imageNewGroupInput.focus();
+        return;
+      }
+    }
+    if (!group) group = DEFAULT_GROUP;
+
+    state.busy = true;
+    ui.saveImageEdit.disabled = true;
+    ui.saveImageEdit.textContent = '正在保存…';
+    try {
+      const data = await apiRequest('PUT', '/images', { id: state.editingId, name, group });
+      if (!data || !Array.isArray(data.images)) {
+        throw createError('bad_response', { friendly: '保存服务返回了意外的结果，请刷新后再试。' });
+      }
+      state.images = normalizeImages(data.images);
+      if (ui.imageEditDialog.open) closeDialog(ui.imageEditDialog);
+      render();
+      toast('已保存修改');
+    } catch (error) {
+      showEditError(error && error.friendly ? error.friendly : '保存失败，请稍后再试。');
+    } finally {
+      state.busy = false;
+      ui.saveImageEdit.disabled = false;
+      ui.saveImageEdit.textContent = '保存';
+    }
+  }
+
+  /* ---------- delete ---------- */
+
+  function showConfirmError(message) {
+    ui.imageConfirmError.textContent = message;
+    ui.imageConfirmError.hidden = false;
+  }
+
+  function hideConfirmError() {
+    ui.imageConfirmError.hidden = true;
+    ui.imageConfirmError.textContent = '';
+  }
+
+  function askDelete(ids, label) {
+    if (state.busy || !ids || !ids.length) return;
+    state.pendingDelete = ids.slice();
+    hideConfirmError();
+    ui.imageConfirmDelete.disabled = false;
+    ui.imageConfirmDelete.textContent = '删除';
+    ui.imageConfirmText.textContent = ids.length === 1
+      ? '“' + label + '”将被永久删除，确定吗？'
+      : '这 ' + ids.length + ' 张图片将被永久删除，确定吗？';
+    openDialog(ui.imageConfirmDialog);
+  }
+
+  async function deleteImages() {
+    const ids = state.pendingDelete;
+    if (!ids || !ids.length || state.busy) return;
+    hideConfirmError();
+    state.busy = true;
+    ui.imageConfirmDelete.disabled = true;
+    ui.imageConfirmDelete.textContent = '正在删除…';
+    setBulkBusy(true);
+    try {
+      const data = await apiRequest('POST', '/images/batch', { action: 'delete', ids });
+      if (!data || !Array.isArray(data.images)) {
+        throw createError('bad_response', { friendly: '保存服务返回了意外的结果，请刷新后再试。' });
+      }
+      state.images = normalizeImages(data.images);
+      state.pendingDelete = null;
+      if (ui.imageConfirmDialog.open) closeDialog(ui.imageConfirmDialog);
+      render();
+      toast('已删除 ' + ids.length + ' 张图片');
+    } catch (error) {
+      showConfirmError(error && error.friendly ? error.friendly : '删除失败，请稍后再试。');
+    } finally {
+      state.busy = false;
+      ui.imageConfirmDelete.disabled = false;
+      ui.imageConfirmDelete.textContent = '删除';
+      setBulkBusy(false);
+    }
+  }
+
+  async function moveImages() {
+    const ids = Array.from(state.selectedIds);
+    const group = ui.imageMoveGroup.value;
+    if (!ids.length || state.busy) return;
+    setBulkBusy(true);
+    state.busy = true;
+    try {
+      const data = await apiRequest('POST', '/images/batch', { action: 'move', ids, group });
+      if (!data || !Array.isArray(data.images)) {
+        throw createError('bad_response', { friendly: '保存服务返回了意外的结果，请刷新后再试。' });
+      }
+      state.images = normalizeImages(data.images);
+      toast('已移动 ' + ids.length + ' 张到「' + group + '」');
+      render();
+    } catch (error) {
+      toast(error && error.friendly ? error.friendly : '移动失败，请稍后再试。', true);
+    } finally {
+      state.busy = false;
+      setBulkBusy(false);
+    }
+  }
+
+  /* ---------- events ---------- */
+
+  function bindEvents() {
+    // View switching
+    ui.tabLinks.addEventListener('click', () => setView('links'));
+    ui.tabImages.addEventListener('click', () => setView('images'));
+
+    // Group filter + search
+    ui.imageGroupTabs.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-group]');
+      if (!button) return;
+      state.group = button.getAttribute('data-group') || null;
+      state.q = '';
+      ui.imageSearchInput.value = '';
+      render();
+    });
+    ui.imageSearchInput.addEventListener('input', () => {
+      state.q = ui.imageSearchInput.value;
+      render();
+    });
+    ui.imageRetryBtn.addEventListener('click', () => load());
+
+    // Upload button + dialog
+    ui.uploadBtn.addEventListener('click', openUploadDialog);
+    ui.fileInput.addEventListener('change', () => { addFiles(ui.fileInput.files); ui.fileInput.value = ''; });
+    ['dragenter', 'dragover'].forEach((type) => ui.dropzone.addEventListener(type, (event) => {
+      event.preventDefault();
+      ui.dropzone.classList.add('is-dragging');
+    }));
+    ['dragleave', 'drop'].forEach((type) => ui.dropzone.addEventListener(type, (event) => {
+      event.preventDefault();
+      ui.dropzone.classList.remove('is-dragging');
+    }));
+    ui.dropzone.addEventListener('drop', (event) => { if (event.dataTransfer) addFiles(event.dataTransfer.files); });
+    ui.uploadList.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-remove]');
+      if (!button || state.uploading) return;
+      const index = Number(button.getAttribute('data-remove'));
+      if (Number.isInteger(index) && index >= 0 && index < state.pendingFiles.length) {
+        state.pendingFiles.splice(index, 1);
+        renderUploadList();
+      }
+    });
+    ui.uploadGroupInput.addEventListener('change', () => {
+      const isNew = ui.uploadGroupInput.value === NEW_GROUP;
+      ui.uploadNewGroupInput.hidden = !isNew;
+      if (isNew) ui.uploadNewGroupInput.focus();
+      else ui.uploadNewGroupInput.value = '';
+      hideUploadError();
+    });
+    ui.startUpload.addEventListener('click', startUpload);
+    ui.closeUpload.addEventListener('click', () => { if (!state.uploading && ui.uploadDialog.open) closeDialog(ui.uploadDialog); });
+    ui.cancelUpload.addEventListener('click', () => { if (!state.uploading && ui.uploadDialog.open) closeDialog(ui.uploadDialog); });
+    ui.uploadDialog.addEventListener('cancel', (event) => { if (state.uploading) event.preventDefault(); });
+    ui.uploadDialog.addEventListener('click', (event) => {
+      if (event.target === ui.uploadDialog && !state.uploading && ui.uploadDialog.open) closeDialog(ui.uploadDialog);
+    });
+    ui.uploadDialog.addEventListener('close', () => {
+      if (!state.uploading) { state.pendingFiles = []; renderUploadList(); hideUploadError(); }
+    });
+
+    // Grid: edit / delete / select
+    ui.imageGrid.addEventListener('click', (event) => {
+      const editButton = event.target.closest('button[data-edit]');
+      if (editButton) {
+        const image = state.images.find((entry) => entry.id === editButton.getAttribute('data-edit'));
+        if (image) openEditDialog(image);
+        return;
+      }
+      const deleteButton = event.target.closest('button[data-delete]');
+      if (deleteButton) {
+        const image = state.images.find((entry) => entry.id === deleteButton.getAttribute('data-delete'));
+        if (image) askDelete([image.id], image.name);
+      }
+    });
+    ui.imageGrid.addEventListener('change', (event) => {
+      const box = event.target.closest('input[data-select]');
+      if (!box) return;
+      const id = box.getAttribute('data-select');
+      if (box.checked) state.selectedIds.add(id);
+      else state.selectedIds.delete(id);
+      updateBulkBar();
+    });
+    ui.imageSelectAll.addEventListener('change', () => {
+      ui.imageGrid.querySelectorAll('input[data-select]').forEach((box) => {
+        box.checked = ui.imageSelectAll.checked;
+        const id = box.getAttribute('data-select');
+        if (box.checked) state.selectedIds.add(id);
+        else state.selectedIds.delete(id);
+      });
+      updateBulkBar();
+    });
+    ui.imageBulkClear.addEventListener('click', () => {
+      state.selectedIds.clear();
+      ui.imageGrid.querySelectorAll('input[data-select]').forEach((box) => { box.checked = false; });
+      updateBulkBar();
+    });
+    ui.imageBulkDelete.addEventListener('click', () => {
+      const ids = Array.from(state.selectedIds);
+      if (ids.length) askDelete(ids, ids.length + ' 张图片');
+    });
+    ui.imageBulkMove.addEventListener('click', moveImages);
+
+    // Edit dialog
+    ui.imageGroupEditInput.addEventListener('change', () => {
+      const isNew = ui.imageGroupEditInput.value === NEW_GROUP;
+      ui.imageNewGroupInput.hidden = !isNew;
+      if (isNew) ui.imageNewGroupInput.focus();
+      else ui.imageNewGroupInput.value = '';
+      hideEditError();
+    });
+    ui.imageEditForm.addEventListener('submit', (event) => { event.preventDefault(); saveEdit(); });
+    ui.closeImageEdit.addEventListener('click', () => { if (!state.busy && ui.imageEditDialog.open) closeDialog(ui.imageEditDialog); });
+    ui.cancelImageEdit.addEventListener('click', () => { if (!state.busy && ui.imageEditDialog.open) closeDialog(ui.imageEditDialog); });
+    ui.imageEditDialog.addEventListener('cancel', (event) => { if (state.busy) event.preventDefault(); });
+    ui.imageEditDialog.addEventListener('close', () => { state.editingId = null; hideEditError(); });
+
+    // Delete dialog
+    ui.imageConfirmCancel.addEventListener('click', () => { if (!state.busy && ui.imageConfirmDialog.open) closeDialog(ui.imageConfirmDialog); });
+    ui.imageConfirmDelete.addEventListener('click', deleteImages);
+    ui.imageConfirmDialog.addEventListener('cancel', (event) => { if (state.busy) event.preventDefault(); });
+    ui.imageConfirmDialog.addEventListener('close', () => { state.pendingDelete = null; hideConfirmError(); });
+    ui.imageConfirmDialog.addEventListener('click', (event) => {
+      if (event.target === ui.imageConfirmDialog && !state.busy && ui.imageConfirmDialog.open) closeDialog(ui.imageConfirmDialog);
+    });
+  }
+
+  function init() {
+    bindEvents();
+    // Expose for coordination/debugging without leaking anything.
+    window.ShicangImages = { setView, load, getState: () => ({ activeView: state.activeView, count: state.images.length }) };
+  }
+
+  init();
+})();

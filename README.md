@@ -1,6 +1,6 @@
 # 网址收藏
 
-一个公开网址收藏页：只收网址，打开就能看；**添加、编辑、删除、批量删除、分类筛选、搜索都在首页直接完成，不需要任何账号或令牌**。界面为暖白底、深色字的简洁列表布局：左侧是竖排分类栏（手机端变成顶部横向滑动），右侧是搜索框和一条一条的网址列表（每条前面有勾选框）。页面暂时不显示站点名称和页头品牌，浏览器标签也不写站名，只在内容区显示当前分类标题（“全部网址”或具体分类名）。
+一个公开的收藏页，收**网址**和**图片**两类内容，打开就能看；**添加、编辑、删除、批量操作、分类/分组筛选、搜索都在首页直接完成，不需要任何账号或令牌**。顶部有「网址 / 图片」切换。界面为暖白底、深色字的简洁布局：左侧是竖排分类栏（手机端变成顶部横向滑动），网址以一条一条的列表展示，图片以网格展示（缩略图 + 勾选框）。页面暂时不显示站点名称和页头品牌，浏览器标签也不写站名，只在内容区显示当前标题（如“全部网址”“全部图片”或具体分类/分组名）。
 
 > 说明：站点是公开可写的，收藏状态全站共享、对每个人都是同一份，因此“收藏”功能已从界面移除（数据与后端能力仍保留，日后需要可恢复）。
 
@@ -8,7 +8,8 @@
 
 - 线上首页：<https://greenapple101.github.io/>（GitHub Pages，静态前端）
 - 小后端：<https://shicang-links.netlify.app>（Netlify Functions，负责保管写入权限）
-- 数据文件：仓库里的 `data/links.json`（每次修改都会自动提交到 GitHub，有版本记录）
+- 数据文件：仓库里的 `data/links.json`、`data/images.json`（每次修改都会自动提交到 GitHub，有版本记录）
+- 图片本体：Cloudflare R2 bucket `image`，通过公开域名访问；原图上传、不压缩
 - 健康检查：<https://shicang-links.netlify.app/api/health>
 
 > 浏览器只跟 `shicang-links.netlify.app` 通信；**GitHub 令牌只存在服务端环境变量中**，不会出现在网页、浏览器或代码仓库里。
@@ -17,7 +18,9 @@
 
 ## 一、怎么用
 
-打开首页 <https://greenapple101.github.io/>：
+打开首页 <https://greenapple101.github.io/>，用顶部的「网址 / 图片」切换两类内容。
+
+**网址视图：**
 
 - **查看**：点任意一条网址的标题，在新窗口打开
 - **分类筛选**：点击左侧竖排分类栏里的分类（全部 / 系统 / 工具 …，每个后面带数量）就只列出这一类。手机端点顶部横滑的分类按钮。可以同时配合搜索使用
@@ -28,7 +31,16 @@
 - **编辑**：点该条右侧的“编辑”，改完保存
 - **删除**：点该条右侧的“删除”，确认后移除
 
-保存后**立即生效**（数据先写到后端，所有人刷新页面就能看到）。修改也会同时成为 GitHub 仓库的一次提交。
+**图片视图：**
+
+- **查看**：点缩略图在新窗口打开原图（R2 公开地址），鼠标悬停可预览
+- **分组筛选**：点左侧分组栏（全部 / 默认 / 自建分组 …）只看该组
+- **搜索**：右上角搜索框，匹配图片名称和分组
+- **上传**：点右上角“上传图片”，选择分组（可新建），点“选择图片”或直接把多张图片拖进虚线框，可逐张移除；点“开始上传”后**原图直传 R2、不压缩**（单张 ≤100 MB，可一次多选），进度实时显示
+- **编辑**：点图片卡片下方“编辑”，改名称或分组
+- **批量操作**：勾选图片（或“全选本页”），可一键“移动”到某个分组，或“删除”（需确认，会同时删除 R2 上的原图）
+
+保存后**立即生效**（数据先写到后端，所有人刷新页面就能看到）。修改也会同时成为 GitHub 仓库的一次提交。图片原图存 R2、元数据存 GitHub，两者分开；删除图片会同时清理 R2 对象。
 
 ### 说明
 
@@ -37,7 +49,9 @@
 - 分类保存在每条网址的 `category` 字段里，一条网址只有一个分类；没有分类的旧数据会显示为“未分类”。
 - 是否需要 VPN 保存在 `needVpn` 布尔字段里（旧数据没有这个字段，按不需要处理）；为 `true` 时列表在分类标签旁显示“需VPN”标记。
 - 批量操作一次请求完成，只产生一次 GitHub 提交，不会逐条提交。
-- 如果误删或需要回滚：到仓库的提交历史里把 `data/links.json` 恢复即可。
+- 图片的元数据在 `data/images.json`，结构见下文；原图在 R2，公开访问地址为 `R2_PUBLIC_BASE/<key>`。上传使用后端签发的临时预签名链接直传，浏览器不持有任何 R2 密钥。
+- 图片有数量上限（默认 500 张）和单张大小上限（默认 100 MB）；R2 bucket 需配置 CORS（见 `server/README.md`）才能浏览器直传。
+- 如果误删或需要回滚网址：到仓库的提交历史里把 `data/links.json` 恢复即可。图片元数据同理恢复 `data/images.json`；若 R2 原图也被删，需重新上传（R2 本身无版本历史）。
 - 如果你以后想限制只有自己或朋友能改，可以再加一个简单的“编辑口令”。
 
 ---
@@ -49,15 +63,18 @@
         │  只调用 Netlify API，不带任何密钥
         ▼
 Netlify Functions（server/ 目录）
-  GET/POST/PUT/DELETE /api/links
-  POST /api/links/batch（批量删除；后端也支持收藏操作，前端暂未启用）
-        │  服务端持有 GITHUB_TOKEN（Netlify 环境变量，不公开）
-        ▼
-GitHub 仓库 data/links.json（每次增删改一次提交）
+  GET/POST/PUT/DELETE /api/links   +  /api/links/batch
+  GET/POST/PUT/DELETE /api/images  +  /api/images/sign, /confirm, /batch
+        │  服务端持有 GITHUB_TOKEN 与 R2 凭证（Netlify 环境变量，不公开）
+        ├──────────────────────────────► GitHub 仓库 data/links.json / data/images.json
+        │                                 （元数据，每次增删改一次提交）
+        └──── 预签名 PUT 链接 ──────────► Cloudflare R2 bucket `image`
+              （浏览器直传原图，不经过 Netlify；公开域名读图）
 ```
 
 - 首页首次加载时通过 `GET /api/links` 读最新列表；如果 Netlify 暂时不可用，会自动回退到 GitHub Pages 上的静态副本 `data/links.json`（只读显示）。
 - 写入统一走 Netlify Functions，保证令牌不离开服务器；并发修改冲突时服务端会自动重读重试（最多 3 次）。
+- 图片上传两步走：先向后端申请预签名链接，浏览器直传 R2 原图（不经 Netlify、不压缩），全部成功后再由后端把元数据写回 GitHub（一次提交）。R2 用 S3 兼容接口 + AWS SigV4 签名，凭证只留在服务端。
 - 网络可达性：`*.netlify.app` 在本网络下 DNS 正常、直连很快；此前试过的 `*.vercel.app` 在当前网络被 DNS 污染，已弃用。
 
 ---
@@ -85,6 +102,26 @@ GitHub 仓库 data/links.json（每次增删改一次提交）
 - 数组顺序就是首页展示顺序；首页新加的会排在最前。
 - 可以通过 GitHub 网页或本地修改后推送；首页读取的是后端的最新数据，所以推送后刷新即可看到。
 
+### `data/images.json`
+
+```json
+[
+  {
+    "id": "img-mxsr1tlw-a1b2c3d4",
+    "name": "壁纸.jpg",
+    "url": "https://pub-xxxx.r2.dev/images/202612/img-xxx-%E5%A3%81%E7%BA%B8.jpg",
+    "group": "壁纸",
+    "type": "image/jpeg",
+    "size": 524288,
+    "date": "2026-12-22"
+  }
+]
+```
+
+- `id` 唯一；`name` 是显示名称（≤120 字）；`url` 是 R2 公开访问地址；`group` 是分组（≤16 字，缺省为“默认”）；`type` 是 MIME 类型；`size` 是字节数；`date` 只记录不显示。
+- 图片本体不在 JSON 里，而在 R2 bucket 对应 `key` 下；`url` 由 `R2_PUBLIC_BASE` 和 `key` 拼出。手动改这个文件时**不要改 `key`/`url` 字段的对应关系**，否则页面显示的图和 R2 实际对象会对不上。
+- 通过首页上传/编辑/删除即可，一般无需手动编辑。
+
 ### `data/site.json`
 
 ```json
@@ -103,20 +140,23 @@ GitHub 仓库 data/links.json（每次增删改一次提交）
 
 ```
 网址收藏/
-├── index.html                 暖白浅色列表首页（左侧分类栏 + 列表 + 批量操作栏 + 弹窗）
+├── index.html                 暖白浅色首页（网址/图片切换 + 左侧分类栏 + 列表/网格 + 批量栏 + 弹窗）
 ├── 404.html
 ├── data/
 │   ├── links.json             网址数据（静态副本 + 后端数据源）
+│   ├── images.json            图片元数据（静态副本 + 后端数据源；原图在 R2）
 │   └── site.json              页面文字
 ├── assets/
-│   ├── css/style.css          全部样式（暖白浅色主题 + 列表布局 + 响应式）
-│   ├── js/app.js              分类筛选、列表渲染、多选批量删除、搜索、调用 Netlify API
+│   ├── css/style.css          全部样式（暖白浅色主题 + 列表/网格 + 弹窗 + 响应式）
+│   ├── js/app.js              网址视图：分类、列表、多选批量删除、搜索、调用 Netlify API
+│   ├── js/images.js           图片视图：分组、网格、批量上传/移动/删除、直传 R2
 │   └── favicon.svg
 ├── server/                    小后端（Netlify Functions，部署到 shicang-links.netlify.app）
 │   ├── netlify.toml
 │   ├── package.json
 │   ├── public/index.html
 │   ├── netlify/functions/links.js
+│   ├── netlify/functions/images.js   图片元数据 + R2 预签名/SigV4
 │   ├── netlify/functions/health.js
 │   └── README.md              后端接口、环境变量、重新部署说明
 ├── AGENT-HANDOFF.md            给接手 Agent 的交接文档
@@ -150,5 +190,6 @@ python -m http.server 8080
 - **前端**：仓库 `Greenapple101/Greenapple101.github.io`，`main` 分支根目录由 GitHub Pages 发布，已强制 HTTPS。推送到 `main` 自动重新构建（通常 1 分钟内）。
 - **后端**：Netlify 项目 `shicang-links`（团队 Greenapple101’s team），发布地址 <https://shicang-links.netlify.app>。在 `server` 目录执行 `netlify deploy --prod` 重新部署。`GITHUB_TOKEN` 已设为 production secret（只存在 Netlify 服务端）。
 - **健康检查**：打开 <https://shicang-links.netlify.app/api/health>，应返回 `"ok":true`、`"configured":true`。
-- 配额：GitHub Pages 免费；Netlify Functions 免费额度对个人收藏站足够。站点很轻（没有图片、字体或第三方脚本）。
+- 配额：GitHub Pages 免费；Netlify Functions 免费额度对个人收藏站足够。Cloudflare R2 免费额度 10 GB/月存储、出口流量免费；图片直传不消耗 Netlify 带宽。
+- 图片功能依赖 `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_ENDPOINT` / `R2_PUBLIC_BASE` 四个环境变量（在 Netlify 后台配置为 secret）和 R2 bucket 的 CORS 规则；详见 [server/README.md](server/README.md)。`health` 接口的 `images.configured` 可确认是否已配好。
 - 当前是公开可写，请留意这一点；如需访问口令或更严格的保护，可以再加。

@@ -27,6 +27,13 @@ exports.handler = async (event) => {
       file: process.env.GITHUB_PATH || 'data/links.json',
       configured: Boolean(process.env.GITHUB_TOKEN),
       maxLinks: Number(process.env.MAX_LINKS || 500),
+      images: {
+        // Only booleans/non-secret values: never expose R2 keys or endpoints.
+        configured: Boolean(process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_ENDPOINT && process.env.R2_PUBLIC_BASE),
+        file: process.env.GITHUB_IMAGES_PATH || 'data/images.json',
+        maxImages: Number(process.env.MAX_IMAGES || 500),
+        maxFileSize: Number(process.env.MAX_IMAGE_SIZE || 104857600)
+      },
       rateLimitPerMinute: Number(process.env.RATE_LIMIT_PER_MINUTE || 30)
     })
   };
