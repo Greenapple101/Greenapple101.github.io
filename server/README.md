@@ -16,9 +16,9 @@
 | DELETE | `/api/links?id=...` | 删除（前端批量也已改用下面的批量接口） |
 | POST | `/api/links/batch` | 批量：`{ "action": "delete"\|"favorite"\|"unfavorite", "ids": ["..."] }`，一次写库、一次提交 |
 | GET | `/api/images` | 读取全部图片元数据 |
-| POST | `/api/images/sign` | 批量签发 R2 预签名上传链接：`{ "files": [{ "name", "type", "size" }], "group" }` → `{ "uploads": [{ "id", "key", "uploadUrl", "publicUrl", ... }] }` |
-| POST | `/api/images/confirm` | 上传完成后批量写元数据：`{ "items": [{ "id", "key", "name", "type", "size", "group" }] }`，一次提交 |
-| PUT | `/api/images` | 编辑：`{ "id", "name": "可选", "group": "可选" }` |
+| POST | `/api/images/sign` | 批量签发 R2 预签名上传链接：`{ "files": [{ "name", "type", "size" }], "group", "zone" }` → `{ "uploads": [{ "id", "key", "uploadUrl", "publicUrl", ... }] }`；`zone` 为 `inner`（小清新里）/ `outer`（外面） |
+| POST | `/api/images/confirm` | 上传完成后批量写元数据：`{ "items": [{ "id", "key", "name", "type", "size", "group", "zone" }] }`，一次提交 |
+| PUT | `/api/images` | 编辑：`{ "id", "name": "可选", "group": "可选", "zone": "可选" }` |
 | POST | `/api/images/batch` | 批量：`{ "action": "delete"\|"move", "ids": ["..."], "group": "move 时必填" }` |
 | DELETE | `/api/images?id=...` | 删除单张（同时删 R2 对象） |
 | GET | `/api/health` | 健康检查（不返回任何密钥） |
