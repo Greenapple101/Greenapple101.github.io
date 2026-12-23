@@ -1532,7 +1532,8 @@
     "size": 1608635,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "ae2c101bf767c0eb9a175be737d1797ad206d2e496b8819bc07a0045dba91327"
   },
   {
     "id": "img-mxygx9nz-8a538844",
@@ -1543,7 +1544,8 @@
     "size": 1432511,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "e2e82081621ee7105856e87db4e466a4e116b5afb8de114b181535a2db958ad3"
   },
   {
     "id": "img-mxygx9nz-401f7600",
@@ -1554,7 +1556,8 @@
     "size": 1207240,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "a69821bc7ee9260c0247e1406f8a497b807da743cf887e093c0f7d4ba0b2c7c2"
   },
   {
     "id": "img-mxygx9nz-3ca70cb4",
@@ -1565,7 +1568,8 @@
     "size": 1294021,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "eba4afe2ff3ac375d5dd5ce230e01c43abe3eb66ff40373d4859172c0364f724"
   },
   {
     "id": "img-mxygx9nz-f40eebcb",
@@ -1576,7 +1580,8 @@
     "size": 1536343,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "d319b3bfbb63e62601514e2e3a1141c711dbc6245f433e927d92a74b79563a75"
   },
   {
     "id": "img-mxygx9nz-67d94f84",
@@ -1587,7 +1592,8 @@
     "size": 1471324,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "bf127b9c154c8f65fdb573ac269648ef1412bdfc54eca1139ead424608cc61fe"
   },
   {
     "id": "img-mxygx9nz-ba3e88ce",
@@ -1598,7 +1604,8 @@
     "size": 1391920,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "6a79deefef94df109c5868c3f8727c45f599dde4f7203967a3d761fab9e671f9"
   },
   {
     "id": "img-mxygx9o0-613461c5",
@@ -1609,7 +1616,8 @@
     "size": 1547092,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "6937f4ef4d2534137de9678d45d467f26a1e449edb4b2a5c24668b0f73e00605"
   },
   {
     "id": "img-mxygx9o0-888a9254",
@@ -1620,7 +1628,8 @@
     "size": 1415292,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "881086c572bab327ddefa8ece6541158fb0e37b7351f8e4a80ec295e40e169c2"
   },
   {
     "id": "img-mxygx9o0-56d07f02",
@@ -1631,7 +1640,8 @@
     "size": 1083739,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "bf2c4aa449c16f4a21bf932a9479155f7c9a0fa9dba4b536af5399b2470f0249"
   },
   {
     "id": "img-mxyftoi4-d536a2ff",
@@ -1641,7 +1651,8 @@
     "type": "image/png",
     "size": 1288817,
     "group": "知更鸟",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "ebe4c23d479bfe3e94ca5435fa5dea8a48df65774d84902c3b2d1cc31c54440a"
   },
   {
     "id": "img-mxyftoi7-034653b2",
@@ -1651,7 +1662,8 @@
     "type": "image/png",
     "size": 1230361,
     "group": "知更鸟",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "9ccab7998e1f541b84a3901be96efe46bdf6f35396ff0212d69bf51b2d349a73"
   },
   {
     "id": "img-mxyftoi8-6c8f077d",
@@ -1661,7 +1673,8 @@
     "type": "image/png",
     "size": 1098752,
     "group": "知更鸟",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "a6850a084643dabd7e1d9e0ea2e61bff16680fad598f670a93abd63d748b4cc4"
   },
   {
     "id": "img-mxyftoi8-a4ae3bba",
@@ -1671,7 +1684,8 @@
     "type": "image/png",
     "size": 1361484,
     "group": "知更鸟",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "b899e732a4dc2647ca8a75c53d317e0746aac20a27e4ffb6508ee425aab5c642"
   },
   {
     "id": "img-mxyftoi8-a75605ed",
@@ -1681,7 +1695,8 @@
     "type": "image/png",
     "size": 1249913,
     "group": "知更鸟",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "975f570f1db2b44f0957070ca01796267e5a28886c33d4be273cc0b1c9f7080d"
   },
   {
     "id": "img-mxyftoi8-6677d783",
@@ -1691,7 +1706,8 @@
     "type": "image/png",
     "size": 1216660,
     "group": "知更鸟",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "82ff48684d28078025f8a1d00631c79b503e40b1e7124b9031e4a7aac37ce9bb"
   },
   {
     "id": "img-mxyftoi8-f704a79e",
@@ -1701,7 +1717,8 @@
     "type": "image/png",
     "size": 1032743,
     "group": "知更鸟",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "fd5b375bc7dc8896bcc3ed33df5c6357c6d5fbcaeeb5dcbf760cdc265f797401"
   },
   {
     "id": "img-mxyftoi8-fcd3cb1c",
@@ -1711,7 +1728,8 @@
     "type": "image/png",
     "size": 1096131,
     "group": "知更鸟",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "b8ad8a336b66d67be0d7143e9edb5f6234868ec95bbaa87a07f303a1883e6ea7"
   },
   {
     "id": "img-mxyftoi9-b7ba6f15",
@@ -1721,7 +1739,8 @@
     "type": "image/png",
     "size": 1214862,
     "group": "知更鸟",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "915ae7ae53ef3aa9204f4fc88f4ae5ea8c12acd36a47a0d519fb9fc0e273f0a7"
   },
   {
     "id": "img-mxyflto4-7c8a1a33",
@@ -1731,7 +1750,8 @@
     "type": "image/png",
     "size": 1174678,
     "group": "爻光",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "d3182cb64495105614bd1bff1e1c4fa124d98b202f50c27f32592ab4fbfa200c"
   },
   {
     "id": "img-mxyflto4-7fa83ce6",
