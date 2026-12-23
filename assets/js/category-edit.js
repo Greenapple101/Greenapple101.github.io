@@ -82,15 +82,22 @@
     ui.save.textContent = value ? '处理中…' : (mode() === 'merge' ? '合并' : mode() === 'delete' ? '删除' : '保存');
   }
 
-  function toast(message, isError) {
+  // 全站共用的 toast：所有模块共用同一个计时器，避免互相提前隐藏提示。
+  function showToast(message, isError) {
     const el = $('toast');
     if (!el) return;
     el.textContent = message;
     el.classList.toggle('error', !!isError);
     el.classList.add('show');
     if (el._timer) window.clearTimeout(el._timer);
-    el._timer = window.setTimeout(() => el.classList.remove('show'), 2800);
+    el._timer = window.setTimeout(() => el.classList.remove('show'), isError ? 4200 : 2800);
   }
+
+  function toast(message, isError) {
+    showToast(message, isError);
+  }
+
+  window.showToast = showToast;
 
   function open(options) {
     if (busy) return;
@@ -123,7 +130,14 @@
     const current = mode();
     let body = { action: current + '_' + config.kind, from: config.from };
     if (current === 'rename') {
-      const to = ui.nameInput.value.trim().slice(0, 16);
+      const raw = ui.nameInput.value.trim();
+      if (raw.length > 16) {
+        showError('名称最多 16 个字，请缩短后再保存。');
+        ui.nameInput.classList.add('is-invalid');
+        ui.nameInput.focus();
+        return;
+      }
+      const to = raw;
       if (!to) {
         showError('请填写新名称。');
         ui.nameInput.classList.add('is-invalid');

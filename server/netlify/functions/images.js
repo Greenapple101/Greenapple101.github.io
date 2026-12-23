@@ -3,15 +3,18 @@
 /**
  * 图片收藏 API (Netlify Function, reachable at /api/images via netlify.toml)
  *
- * GET    /api/images            读取全部图片元数据
- * POST   /api/images/sign       批量签发 R2 预签名上传链接 { files:[{name,type,size}], group }
- * POST   /api/images/confirm    上传完成后批量写入元数据 { items:[...] }（一次 commit）
- * PUT    /api/images            编辑 { id, name?, group? }
- * POST   /api/images/batch      批量 { action: delete|move, ids:[...], group? }
- * DELETE /api/images?id=...     删除单张（同时删 R2 对象）
+ * GET    /api/images                读取全部图片元数据
+ * POST   /api/images/sign           批量签发 R2 预签名上传链接 { files, group, zone }
+ * POST   /api/images/confirm        上传完成后批量写入元数据并去重 { items }（一次 commit）
+ * POST   /api/images/cleanup        按元数据清理未入库的孤儿 R2 对象 { items:[{id,key}] }
+ * POST   /api/images/backfill-hash  为历史图片分批补算 SHA-256 指纹 { batchSize }
+ * PUT    /api/images                编辑 { id, name?, group?, zone? }
+ * POST   /api/images/batch          批量 { action: delete|move|rename_group|merge_group|delete_group, ... }
+ * DELETE /api/images?id=...         删除单张（先提交元数据，再删 R2 对象）
  *
  * 设计：图片本体存 Cloudflare R2（S3 协议），元数据存 GitHub data/images.json。
  * 浏览器拿预签名 URL 直传 R2，原图不压缩、不经过 Netlify（避开函数 body 限制）。
+ * zone 区分「外面 outer / 小清新里 inner」，hash 用于内容去重（旧图回退 name+size）。
  * 所有凭证只在服务端环境变量；R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_ENDPOINT /
  * R2_PUBLIC_BASE 绝不下发浏览器、不写日志、不进仓库。
  */
@@ -120,14 +123,25 @@ function clientIp(event) {
 function isRateLimited(ip) {
   const now = Date.now();
   const bucket = (rateBuckets.get(ip) || []).filter((time) => now - time < RATE_WINDOW_MS);
-  if (bucket.length >= RATE_MAX) {
-    rateBuckets.set(ip, bucket);
-    return true;
-  }
-  bucket.push(now);
+  const limited = bucket.length >= RATE_MAX;
+  if (!limited) bucket.push(now);
   rateBuckets.set(ip, bucket);
-  if (rateBuckets.size > 5000) rateBuckets.clear();
-  return false;
+  // 定期清理过期桶并设上限，避免 Map 随 IP 增长无限膨胀
+  if (rateBuckets.size > 5000) {
+    rateBuckets.forEach((times, key) => {
+      if (!times.some((time) => now - time < RATE_WINDOW_MS)) rateBuckets.delete(key);
+    });
+    if (rateBuckets.size > 5000) {
+      const excess = rateBuckets.size - 4000;
+      let removed = 0;
+      for (const key of rateBuckets.keys()) {
+        rateBuckets.delete(key);
+        removed += 1;
+        if (removed >= excess) break;
+      }
+    }
+  }
+  return limited;
 }
 
 /* ---------- validation ---------- */
@@ -369,6 +383,7 @@ async function writeImages(list, sha, message) {
 
 async function mutateWithRetry(mutator) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 80 * attempt));
     const { list, sha } = await readImages();
     const result = await mutator(list); // may throw ApiError
     try {
@@ -457,28 +472,69 @@ async function confirmUpload(payload) {
   return mutateWithRetry((list) => {
     const existing = new Set(list.filter((item) => item && item.id).map((item) => String(item.id)));
     // 去重：与已上传图片内容相同的跳过；同一批上传内部相同的也只留一张。
+    // 超出上限的也跳过，返回 skippedKeys 供前端清理 R2 孤儿对象，避免已上传文件悬空。
     const seen = [];
     let skipped = 0;
+    let overflow = 0;
     const fresh = [];
+    const skippedKeys = [];
     incoming.forEach((item) => {
       if (existing.has(item.id)) return; // 同一 id 已存在（重试场景）
       if (list.some((old) => isSameImage(item, old)) || seen.some((prev) => isSameImage(item, prev))) {
         skipped += 1;
+        skippedKeys.push(item.key);
+        return;
+      }
+      if (list.length + fresh.length >= MAX_IMAGES) {
+        overflow += 1;
+        skippedKeys.push(item.key);
         return;
       }
       seen.push(item);
       fresh.push(item);
     });
     if (!fresh.length) {
-      return { images: list, message: skipped ? '有 ' + skipped + ' 张重复图片，已跳过' : '图片已保存' };
-    }
-    if (list.length + fresh.length > MAX_IMAGES) {
-      throw new ApiError(413, 'too_many_images', '图片数量已达上限，无法继续添加。');
+      const reason = overflow ? '图片数量已达上限，跳过 ' + overflow + ' 张' : '';
+      const dup = skipped ? '有 ' + skipped + ' 张重复图片，已跳过' : '';
+      return { images: list, message: [reason, dup].filter(Boolean).join('；') || '没有需要保存的图片', skippedKeys };
     }
     const images = fresh.concat(list);
-    const message = '上传图片 ' + fresh.length + ' 张' + (skipped ? '，跳过重复 ' + skipped + ' 张' : '');
-    return { images, message };
+    const parts = ['上传图片 ' + fresh.length + ' 张'];
+    if (skipped) parts.push('跳过重复 ' + skipped + ' 张');
+    if (overflow) parts.push('超出上限 ' + overflow + ' 张');
+    return { images, message: parts.join('，'), skippedKeys };
   });
+}
+
+// 清理孤儿 R2 对象：只删除元数据中不存在对应 id 的 key。
+// 前端上传后无论成功、去重跳过还是 confirm 失败都可调用，避免误删已入库的图片。
+async function cleanupOrphanObjects(payload) {
+  const items = Array.isArray(payload.items) ? payload.items : [];
+  if (!items.length) return { cleaned: 0 };
+  if (items.length > MAX_IMAGES) throw new ApiError(413, 'too_many_items', '一次清理数量太多。');
+  const { list } = await readImages();
+  const savedIds = new Set(list.filter((item) => item && item.id).map((item) => String(item.id)));
+  const targets = [];
+  const seenKeys = new Set();
+  items.forEach((item) => {
+    if (!item || typeof item !== 'object') return;
+    const id = cleanText(item.id, 120);
+    const key = cleanText(item.key, 600);
+    if (!id || savedIds.has(id) || !key || !key.startsWith('images/') || key.includes('..')) return;
+    if (seenKeys.has(key)) return;
+    seenKeys.add(key);
+    targets.push(key);
+  });
+  let cleaned = 0;
+  await Promise.all(targets.map(async (key) => {
+    try {
+      await r2Delete(key);
+      cleaned += 1;
+    } catch (error) {
+      console.error('[images-api] orphan cleanup failed for', key, error && error.message ? error.message : 'unknown');
+    }
+  }));
+  return { cleaned };
 }
 
 async function updateImage(payload) {
@@ -508,23 +564,26 @@ async function deleteImages(ids) {
   if (uniqueIds.length > MAX_IMAGES) throw new ApiError(413, 'too_many_images', '一次操作数量太多。');
 
   const idSet = new Set(uniqueIds);
-  // First remove R2 objects for keys that exist; ignore individual failures so metadata doesn't strand.
-  const { list: current } = await readImages();
-  const targets = current.filter((item) => item && idSet.has(String(item.id)));
-  await Promise.all(targets.map(async (item) => {
-    try {
-      if (item && item.key) await r2Delete(item.key);
-    } catch (error) {
-      console.error('[images-api] r2 delete failed for', item.id, error && error.message ? error.message : 'unknown');
-    }
-  }));
-
-  return mutateWithRetry((list) => {
+  // 先提交元数据，成功后再删 R2 对象：即使并发冲突，也不会出现元数据还在、图片已失效的死链。
+  const result = await mutateWithRetry((list) => {
     const matched = list.filter((item) => item && idSet.has(String(item.id)));
     if (!matched.length) throw new ApiError(404, 'not_found', '选中的图片已经不存在了，请刷新后再试。');
     const images = list.filter((item) => !(item && idSet.has(String(item.id))));
-    return { images, message: '删除图片 ' + matched.length + ' 张' };
+    return {
+      images,
+      message: '删除图片 ' + matched.length + ' 张',
+      keys: matched.map((item) => item.key).filter(Boolean)
+    };
   });
+
+  await Promise.all(result.keys.map(async (key) => {
+    try {
+      await r2Delete(key);
+    } catch (error) {
+      console.error('[images-api] r2 delete failed for', key, error && error.message ? error.message : 'unknown');
+    }
+  }));
+  return result;
 }
 
 async function moveImages(ids, group) {
@@ -556,6 +615,10 @@ async function groupOperation(payload) {
   }
 
   return mutateWithRetry((list) => {
+    if (action === 'rename_group' && list.some((item) =>
+      item && (item.zone || 'inner') === zone && item.group === to)) {
+      throw new ApiError(409, 'duplicate_group', '目标分组已存在，请改用「合并到」。');
+    }
     const matched = list.filter((item) => item && (item.zone || 'inner') === zone && item.group === from);
     if (!matched.length) throw new ApiError(404, 'not_found', '这个分组下已经没有图片了，请刷新后再试。');
     const images = list.map((item) =>
@@ -569,6 +632,41 @@ async function groupOperation(payload) {
         : '重命名「' + zoneName + '」分组「' + from + '」为「' + to + '」，共 ' + matched.length + ' 张';
     return { images, message: label };
   });
+}
+
+// 为历史图片补算 SHA-256 指纹：每批最多 20 张，失败跳过，供维护脚本循环调用。
+async function backfillHashes(batchSize = 20) {
+  const size = Math.min(Math.max(Number(batchSize) || 20, 1), 20);
+  const { list } = await readImages();
+  const pending = list.filter((item) => item && item.url && !normalizeHash(item.hash));
+  if (!pending.length) return { updated: 0, remaining: 0, failed: 0 };
+  const batch = pending.slice(0, size);
+  const resolved = await Promise.all(batch.map(async (item) => {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      let response;
+      try {
+        response = await fetch(item.url, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!response.ok) return null;
+      const buffer = Buffer.from(await response.arrayBuffer());
+      return { id: item.id, hash: crypto.createHash('sha256').update(buffer).digest('hex') };
+    } catch (error) {
+      console.error('[images-api] hash backfill failed for', item.id, error && error.message ? error.message : 'unknown');
+      return null;
+    }
+  }));
+  const byId = new Map();
+  resolved.forEach((entry) => { if (entry) byId.set(entry.id, entry.hash); });
+  if (!byId.size) return { updated: 0, remaining: pending.length - batch.length, failed: batch.length };
+  await mutateWithRetry((current) => ({
+    images: current.map((item) => (item && byId.has(item.id) ? { ...item, hash: byId.get(item.id) } : item)),
+    message: '补算图片指纹 ' + byId.size + ' 张'
+  }));
+  return { updated: byId.size, remaining: pending.length - batch.length, failed: batch.length - byId.size };
 }
 
 /* ---------- Netlify handler ---------- */
@@ -606,7 +704,15 @@ exports.handler = async (event) => {
       }
       if (isPath(event, 'confirm')) {
         const result = await confirmUpload(body);
-        return respond(201, { images: result.images }, cors);
+        return respond(201, { images: result.images, message: result.message, skippedKeys: result.skippedKeys }, cors);
+      }
+      if (isPath(event, 'cleanup')) {
+        const result = await cleanupOrphanObjects(body);
+        return respond(200, result, cors);
+      }
+      if (isPath(event, 'backfill-hash')) {
+        const result = await backfillHashes(body && body.batchSize);
+        return respond(200, result, cors);
       }
       if (isPath(event, 'batch')) {
         const action = typeof body.action === 'string' ? body.action.trim() : '';
@@ -615,15 +721,15 @@ exports.handler = async (event) => {
           : [];
         if (action === 'delete') {
           const result = await deleteImages(ids);
-          return respond(200, { images: result.images }, cors);
+          return respond(200, { images: result.images, message: result.message }, cors);
         }
         if (action === 'move') {
           const result = await moveImages(ids, body.group);
-          return respond(200, { images: result.images }, cors);
+          return respond(200, { images: result.images, message: result.message }, cors);
         }
         if (action === 'rename_group' || action === 'merge_group' || action === 'delete_group') {
           const result = await groupOperation(body);
-          return respond(200, { images: result.images }, cors);
+          return respond(200, { images: result.images, message: result.message }, cors);
         }
         throw new ApiError(400, 'invalid_action', '不支持的批量操作。');
       }

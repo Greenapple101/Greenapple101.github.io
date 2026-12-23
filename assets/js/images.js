@@ -28,6 +28,7 @@
     pendingDelete: null,
     busy: false,
     uploading: false,
+    hashing: false,
     activeView: 'links',
     gateOpen: false,     // 图片隐藏开关：默认关闭，刷新后重新上锁
     lightboxIndex: -1,   // index within the currently filtered list
@@ -170,6 +171,10 @@
   }
 
   function toast(message, isError = false) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(message, isError);
+      return;
+    }
     ui.toast.textContent = message;
     ui.toast.classList.toggle('error', !!isError);
     ui.toast.classList.add('show');
@@ -603,35 +608,45 @@
   }
 
   async function addFiles(fileList) {
+    if (state.hashing || state.uploading) return;
     const files = Array.from(fileList || []);
     if (!files.length) return;
+    state.hashing = true;
     ui.startUpload.disabled = true;
     ui.startUpload.textContent = '检查重复中…';
+    ui.fileInput.disabled = true;
+    ui.dropzone.setAttribute('aria-busy', 'true');
     let rejected = 0;
     let duplicate = 0;
-    const existing = state.images.slice();
-    for (const file of files) {
-      if (!/^image\//i.test(file.type) || file.size > MAX_FILE_SIZE || file.size === 0) {
-        rejected += 1;
-        continue;
+    try {
+      const existing = state.images.slice();
+      for (const file of files) {
+        if (!/^image\//i.test(file.type) || file.size > MAX_FILE_SIZE || file.size === 0) {
+          rejected += 1;
+          continue;
+        }
+        const hash = await hashFile(file);
+        const candidate = { name: file.name || '图片', type: file.type, size: file.size, hash };
+        // 与待上传列表内部、以及已上传图片比对，重复则跳过
+        if (state.pendingFiles.some((entry) => isSameImage(entry, candidate)) ||
+            existing.some((image) => isSameImage(image, candidate))) {
+          duplicate += 1;
+          continue;
+        }
+        state.pendingFiles.push({ name: candidate.name, type: candidate.type, size: candidate.size, hash, file });
       }
-      const hash = await hashFile(file);
-      const candidate = { name: file.name || '图片', type: file.type, size: file.size, hash };
-      // 与待上传列表内部、以及已上传图片比对，重复则跳过
-      if (state.pendingFiles.some((entry) => isSameImage(entry, candidate)) ||
-          existing.some((image) => isSameImage(image, candidate))) {
-        duplicate += 1;
-        continue;
-      }
-      state.pendingFiles.push({ name: candidate.name, type: candidate.type, size: candidate.size, hash, file });
+      renderUploadList();
+      const notes = [];
+      if (duplicate) notes.push('跳过 ' + duplicate + ' 张重复图片（含已上传的）');
+      if (rejected) notes.push(rejected + ' 张无效（仅图片，单张 ≤100 MB）');
+      if (notes.length) toast(notes.join('；'), rejected > 0);
+    } finally {
+      state.hashing = false;
+      ui.fileInput.disabled = state.uploading;
+      ui.dropzone.removeAttribute('aria-busy');
+      ui.startUpload.disabled = state.uploading;
+      ui.startUpload.textContent = state.uploading ? '正在上传…' : '开始上传';
     }
-    renderUploadList();
-    ui.startUpload.disabled = state.uploading;
-    ui.startUpload.textContent = state.uploading ? '正在上传…' : '开始上传';
-    const notes = [];
-    if (duplicate) notes.push('跳过 ' + duplicate + ' 张重复图片（含已上传的）');
-    if (rejected) notes.push(rejected + ' 张无效（仅图片，单张 ≤100 MB）');
-    if (notes.length) toast(notes.join('；'), rejected > 0);
   }
 
   function setUploadBusy(busy) {
@@ -662,8 +677,14 @@
     });
   }
 
+  // 上传后兜底清理孤儿 R2 对象；后端只删元数据中不存在对应 id 的 key，可安全重复调用。
+  function cleanupOrphans(items) {
+    if (!items || !items.length || typeof apiRequest !== 'function') return;
+    apiRequest('POST', '/images/cleanup', { items }, 15000).catch(() => {});
+  }
+
   async function startUpload() {
-    if (state.uploading) return;
+    if (state.uploading || state.hashing) return;
     hideUploadError();
     if (!state.pendingFiles.length) {
       showUploadError('请先选择要上传的图片。');
@@ -671,7 +692,13 @@
     }
     let group = ui.uploadGroupInput.value;
     if (group === NEW_GROUP) {
-      group = ui.uploadNewGroupInput.value.trim().slice(0, 16);
+      const rawGroup = ui.uploadNewGroupInput.value.trim();
+      if (rawGroup.length > 16) {
+        showUploadError('新分组名称最多 16 个字，请缩短后再上传。');
+        ui.uploadNewGroupInput.focus();
+        return;
+      }
+      group = rawGroup;
       if (!group) {
         showUploadError('请填写新分组名称，或者选择一个已有分组。');
         ui.uploadNewGroupInput.focus();
@@ -695,34 +722,41 @@
 
       let done = 0;
       const total = signed.uploads.length;
-      for (let i = 0; i < total; i += 1) {
-        const upload = signed.uploads[i];
-        const fileEntry = state.pendingFiles[i];
-        ui.uploadProgressText.textContent = '正在上传 ' + (i + 1) + ' / ' + total + '：' + fileEntry.name;
-        await uploadOne(upload.uploadUrl, fileEntry.file);
-        done += 1;
-        ui.uploadProgressBar.style.width = Math.round((done / total) * 70) + '%';
-      }
+      const uploaded = [];
+      try {
+        for (let i = 0; i < total; i += 1) {
+          const upload = signed.uploads[i];
+          const fileEntry = state.pendingFiles[i];
+          ui.uploadProgressText.textContent = '正在上传 ' + (i + 1) + ' / ' + total + '：' + fileEntry.name;
+          await uploadOne(upload.uploadUrl, fileEntry.file);
+          uploaded.push({ id: upload.id, key: upload.key });
+          done += 1;
+          ui.uploadProgressBar.style.width = Math.round((done / total) * 70) + '%';
+        }
 
-      ui.uploadProgressText.textContent = '正在保存…';
-      const items = signed.uploads.map((upload) => ({
-        id: upload.id, key: upload.key, name: upload.name,
-        type: upload.type, size: upload.size, group: upload.group, zone: upload.zone || zone,
-        hash: upload.hash || ''
-      }));
-      const saved = await apiRequest('POST', '/images/confirm', { items }, 30000);
-      if (!saved || !Array.isArray(saved.images)) {
-        throw createError('bad_response', { friendly: '保存失败，请刷新后再试。' });
-      }
+        ui.uploadProgressText.textContent = '正在保存…';
+        const items = signed.uploads.map((upload) => ({
+          id: upload.id, key: upload.key, name: upload.name,
+          type: upload.type, size: upload.size, group: upload.group, zone: upload.zone || zone,
+          hash: upload.hash || ''
+        }));
+        const saved = await apiRequest('POST', '/images/confirm', { items }, 30000);
+        if (!saved || !Array.isArray(saved.images)) {
+          throw createError('bad_response', { friendly: '保存失败，请刷新后再试。' });
+        }
 
-      state.images = normalizeImages(saved.images);
-      state.group = null;
-      state.q = '';
-      ui.imageSearchInput.value = '';
-      ui.uploadProgressBar.style.width = '100%';
-      if (ui.uploadDialog.open) closeDialog(ui.uploadDialog);
-      render();
-      toast(saved && saved.message ? saved.message : '已上传 ' + total + ' 张图片');
+        state.images = normalizeImages(saved.images);
+        state.group = null;
+        state.q = '';
+        ui.imageSearchInput.value = '';
+        ui.uploadProgressBar.style.width = '100%';
+        if (ui.uploadDialog.open) closeDialog(ui.uploadDialog);
+        render();
+        toast(saved && saved.message ? saved.message : '已上传 ' + total + ' 张图片');
+      } finally {
+        // 无论成功、去重跳过还是失败，都让后端按元数据清理未入库的 R2 对象
+        cleanupOrphans(uploaded);
+      }
     } catch (error) {
       showUploadError(error && error.friendly ? error.friendly : '上传失败，请稍后再试。');
     } finally {
@@ -776,7 +810,13 @@
     }
     let group = ui.imageGroupEditInput.value;
     if (group === NEW_GROUP) {
-      group = ui.imageNewGroupInput.value.trim().slice(0, 16);
+      const rawGroup = ui.imageNewGroupInput.value.trim();
+      if (rawGroup.length > 16) {
+        showEditError('新分组名称最多 16 个字，请缩短后再保存。');
+        ui.imageNewGroupInput.focus();
+        return;
+      }
+      group = rawGroup;
       if (!group) {
         showEditError('请填写新分组名称，或者选择一个已有分组。');
         ui.imageNewGroupInput.focus();
@@ -794,6 +834,7 @@
         throw createError('bad_response', { friendly: '保存服务返回了意外的结果，请刷新后再试。' });
       }
       state.images = normalizeImages(data.images);
+      state.selectedIds.clear();
       if (ui.imageEditDialog.open) closeDialog(ui.imageEditDialog);
       render();
       toast('已保存修改');

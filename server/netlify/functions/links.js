@@ -108,14 +108,25 @@ function clientIp(event) {
 function isRateLimited(ip) {
   const now = Date.now();
   const bucket = (rateBuckets.get(ip) || []).filter((time) => now - time < RATE_WINDOW_MS);
-  if (bucket.length >= RATE_MAX) {
-    rateBuckets.set(ip, bucket);
-    return true;
-  }
-  bucket.push(now);
+  const limited = bucket.length >= RATE_MAX;
+  if (!limited) bucket.push(now);
   rateBuckets.set(ip, bucket);
-  if (rateBuckets.size > 5000) rateBuckets.clear();
-  return false;
+  // 定期清理过期桶并设上限，避免 Map 随 IP 增长无限膨胀
+  if (rateBuckets.size > 5000) {
+    rateBuckets.forEach((times, key) => {
+      if (!times.some((time) => now - time < RATE_WINDOW_MS)) rateBuckets.delete(key);
+    });
+    if (rateBuckets.size > 5000) {
+      const excess = rateBuckets.size - 4000;
+      let removed = 0;
+      for (const key of rateBuckets.keys()) {
+        rateBuckets.delete(key);
+        removed += 1;
+        if (removed >= excess) break;
+      }
+    }
+  }
+  return limited;
 }
 
 /* ---------- validation ---------- */
@@ -245,6 +256,7 @@ async function writeLinks(list, sha, message) {
 
 async function mutateWithRetry(mutator) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 80 * attempt));
     const { list, sha } = await readLinks();
     const result = await mutator(list); // may throw ApiError
     try {
@@ -333,6 +345,9 @@ async function batchOperation(payload) {
       throw new ApiError(400, 'invalid_category', '新分类名称不能与原分类相同。');
     }
     return mutateWithRetry((list) => {
+      if (action === 'rename_category' && list.some((item) => item && item.category === to)) {
+        throw new ApiError(409, 'duplicate_category', '目标分类已存在，请改用「合并到」。');
+      }
       const matched = list.filter((item) => item && item.category === from);
       if (!matched.length) throw new ApiError(404, 'not_found', '这个分类下已经没有网址了，请刷新后再试。');
       const links = list.map((item) => (item && item.category === from ? { ...item, category: to } : item));
@@ -403,7 +418,7 @@ exports.handler = async (event) => {
       if (!body) throw new ApiError(400, 'invalid_body', '请求格式不正确。');
       if (isBatchPath(event)) {
         const result = await batchOperation(body);
-        return respond(200, { links: result.links }, cors);
+        return respond(200, { links: result.links, message: result.message }, cors);
       }
       const result = await createLink(body);
       return respond(201, { links: result.links, item: result.item }, cors);

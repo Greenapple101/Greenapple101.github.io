@@ -72,7 +72,7 @@
         ▼
 Netlify Functions（server/ 目录）
   GET/POST/PUT/DELETE /api/links   +  /api/links/batch
-  GET/POST/PUT/DELETE /api/images  +  /api/images/sign, /confirm, /batch
+  GET/POST/PUT/DELETE /api/images  +  /api/images/sign, /confirm, /cleanup, /backfill-hash, /batch
         │  服务端持有 GITHUB_TOKEN 与 R2 凭证（Netlify 环境变量，不公开）
         ├──────────────────────────────► GitHub 仓库 data/links.json / data/images.json
         │                                 （元数据，每次增删改一次提交）
@@ -82,7 +82,8 @@ Netlify Functions（server/ 目录）
 
 - 首页首次加载时通过 `GET /api/links` 读最新列表；如果 Netlify 暂时不可用，会自动回退到 GitHub Pages 上的静态副本 `data/links.json`（只读显示）。
 - 写入统一走 Netlify Functions，保证令牌不离开服务器；并发修改冲突时服务端会自动重读重试（最多 3 次）。
-- 图片上传两步走：先向后端申请预签名链接，浏览器直传 R2 原图（不经 Netlify、不压缩），全部成功后再由后端把元数据写回 GitHub（一次提交）。R2 用 S3 兼容接口 + AWS SigV4 签名，凭证只留在服务端。
+- 图片上传两步走：先向后端申请预签名链接，浏览器直传 R2 原图（不经 Netlify、不压缩），全部成功后再由后端把元数据写回 GitHub（一次提交）。R2 用 S3 兼容接口 + AWS SigV4 签名，凭证只留在服务端。确认接口会返回 `skippedKeys`，前端无论成功、去重跳过还是失败都会调用 `/api/images/cleanup` 让后端按元数据清理未入库的孤儿 R2 对象；删除图片则先提交元数据、成功后再删 R2，避免并发冲突产生死链。
+- 历史图片补指纹：`POST /api/images/backfill-hash` 每次最多补算 20 张无 `hash` 旧图的 SHA-256，循环调用即可完成迁移。
 - 网络可达性：`*.netlify.app` 在本网络下 DNS 正常、直连很快；此前试过的 `*.vercel.app` 在当前网络被 DNS 污染，已弃用。
 
 ---

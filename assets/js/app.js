@@ -121,6 +121,10 @@
   }
 
   function toast(message, isError = false) {
+    if (typeof window.showToast === 'function') {
+      window.showToast(message, isError);
+      return;
+    }
     ui.toast.textContent = message;
     ui.toast.classList.toggle('error', !!isError);
     ui.toast.classList.add('show');
@@ -436,7 +440,13 @@
     const description = ui.descInput.value.trim();
     let category = ui.categoryInput.value;
     if (category === NEW_CATEGORY) {
-      category = ui.newCategoryInput.value.trim().slice(0, 16);
+      const rawCategory = ui.newCategoryInput.value.trim();
+      if (rawCategory.length > 16) {
+        showFormError('新分类名称最多 16 个字，请缩短后再保存。');
+        ui.newCategoryInput.focus();
+        return;
+      }
+      category = rawCategory;
       if (!category) {
         showFormError('请填写新分类名称，或者选择一个已有分类。');
         ui.newCategoryInput.focus();
@@ -586,6 +596,7 @@
               if (state.category === from) {
                 state.category = body.action === 'rename_category' || body.action === 'merge_category' ? body.to : null;
               }
+              state.selectedIds.clear();
               state.q = '';
               ui.searchInput.value = '';
               render();
