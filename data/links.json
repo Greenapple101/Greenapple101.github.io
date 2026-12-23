@@ -5,7 +5,7 @@
     "url": "https://chatgpt.com/",
     "description": "",
     "category": "Ai",
-    "needVpn": false,
+    "needVpn": true,
     "favorite": false,
     "date": "2026-12-23"
   },
