@@ -484,7 +484,7 @@
     ui.imageSearchInput.disabled = false;
     fillMoveGroupOptions();
     updateBulkBar();
-    if (state.busy) setBulkBusy(true);
+    setBulkBusy(state.busy);
 
     if (list.length === 0) {
       ui.imageEmpty.innerHTML = zoneImages.length === 0
@@ -803,6 +803,7 @@
       state.busy = false;
       ui.saveImageEdit.disabled = false;
       ui.saveImageEdit.textContent = '保存';
+      setBulkBusy(false);
     }
   }
 

@@ -277,7 +277,7 @@
     ui.linkList.hidden = list.length === 0;
     ui.loadError.hidden = true;
     updateBulkBar();
-    if (state.busy) setBulkBusy(true);
+    setBulkBusy(state.busy);
 
     if (list.length === 0) {
       ui.empty.innerHTML = state.links.length === 0
@@ -457,6 +457,7 @@
       state.links = normalizeLinks(data.links);
       state.q = '';
       state.category = null;
+      state.editingId = null;
       ui.searchInput.value = '';
       if (ui.addDialog.open) closeDialog(ui.addDialog);
       render();
@@ -465,6 +466,7 @@
       showFormError(error && error.friendly ? error.friendly : '保存失败，请稍后再试。');
     } finally {
       setAddBusy(false);
+      setBulkBusy(false);
     }
   }
 
