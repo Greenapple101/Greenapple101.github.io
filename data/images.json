@@ -1292,7 +1292,7 @@
     "size": 2468573,
     "group": "1",
     "zone": "outer",
-    "hash": "",
+    "hash": "b5dd7b7263802bb59a71dc5cce822b6924ef0df9cbac709bd877704703efab7d",
     "date": "2026-12-22"
   },
   {
@@ -1304,7 +1304,7 @@
     "size": 2177454,
     "group": "1",
     "zone": "outer",
-    "hash": "",
+    "hash": "3b7f9a940767cd098e3fa46a597864f576f5ba5ed9d319b25dd5cbe0889a2ec7",
     "date": "2026-12-22"
   },
   {
@@ -1316,7 +1316,7 @@
     "size": 2466877,
     "group": "1",
     "zone": "outer",
-    "hash": "",
+    "hash": "35cace9f87a371268e664aef21fdc08d97722d4e67ff95e9597ea4aeb92a6972",
     "date": "2026-12-22"
   },
   {
@@ -1328,7 +1328,7 @@
     "size": 2574469,
     "group": "1",
     "zone": "outer",
-    "hash": "",
+    "hash": "f0144f7a5bd9c24024958ec6bb298fff1f0936ad6280d1830946a99117b9c54f",
     "date": "2026-12-22"
   },
   {
@@ -1340,7 +1340,7 @@
     "size": 1392948,
     "group": "1",
     "zone": "outer",
-    "hash": "",
+    "hash": "c39b100d9d5566086637aff674e6311f37fe1bbe0f789b7238da154f5766babc",
     "date": "2026-12-22"
   },
   {
@@ -1352,7 +1352,7 @@
     "size": 2476319,
     "group": "1",
     "zone": "outer",
-    "hash": "",
+    "hash": "29ec5136ba0931ddaf696f7eaf230c67cb6289d504a7c2151bd3f2bda80ed6fa",
     "date": "2026-12-22"
   },
   {
@@ -1364,7 +1364,7 @@
     "size": 1441609,
     "group": "1",
     "zone": "outer",
-    "hash": "",
+    "hash": "7e9e10e4bf86b40506ad2e432e326fc40cff0e63595381a7c2bdab5834d6c24d",
     "date": "2026-12-22"
   },
   {
@@ -1376,7 +1376,7 @@
     "size": 1582890,
     "group": "1",
     "zone": "outer",
-    "hash": "",
+    "hash": "c216317b6c3a194bb8ae7a5ca7c0a1324425eac6b27e6d780ce78db3473e5574",
     "date": "2026-12-22"
   },
   {
@@ -1388,7 +1388,7 @@
     "size": 3540587,
     "group": "1",
     "zone": "outer",
-    "hash": "",
+    "hash": "7f09e98a194e6c31b810fa7019b6973f08de062c1afdae6bba86d3a70452449d",
     "date": "2026-12-22"
   },
   {
@@ -1400,7 +1400,8 @@
     "size": 1176421,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "27aeb64706e46ca97e5f23ccf06a018809c056d381136e1e3843de7dd26461c3"
   },
   {
     "id": "img-mxygx9nx-9398932a",
@@ -1411,7 +1412,8 @@
     "size": 1142558,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "57392ee74101f4444cede269ae67517e4825d13d1afbfbd5610c001ab48ed127"
   },
   {
     "id": "img-mxygx9ny-a7eb21e2",
@@ -1422,7 +1424,8 @@
     "size": 1080018,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "4511d83190c543e8606aebb7eb7865b1616c6a205bb02c0a75e35965b0de0af2"
   },
   {
     "id": "img-mxygx9ny-bb243bb5",
@@ -1433,7 +1436,8 @@
     "size": 1166070,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "e6b42e4f3e423358b103da3187baa048cb358b72aec30794fecde4cc9ae9ea6d"
   },
   {
     "id": "img-mxygx9ny-e442a77c",
@@ -1444,7 +1448,8 @@
     "size": 1195695,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "eebe6abb1b4933c91619a00d1f93e6b287ffef049b5ef4f1b5f1c56978b8b67b"
   },
   {
     "id": "img-mxygx9ny-4d644732",
@@ -1455,7 +1460,8 @@
     "size": 1209768,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "e0f155d4f82e6d553fcd3a29cafef711b7e368bb509d0c153f59f490257178f4"
   },
   {
     "id": "img-mxygx9ny-aace2890",
@@ -1466,7 +1472,8 @@
     "size": 1321396,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "ecd8e28088be694ef2b5d41896acb3ca7eb3de3050375d0fa4faca6d188b7be1"
   },
   {
     "id": "img-mxygx9ny-136cf4f6",
@@ -1477,7 +1484,8 @@
     "size": 1319483,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "a954f293468340fe60cf366f5b6655b59a55aeffd4635ca88c7e52c103308931"
   },
   {
     "id": "img-mxygx9ny-fa13a2de",
@@ -1488,7 +1496,8 @@
     "size": 1691571,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "2c98445c8a8080ba6899bd625fa0f7feb90f2658c3233305094f8c01159793d1"
   },
   {
     "id": "img-mxygx9nz-8a3e5ffe",
@@ -1499,7 +1508,8 @@
     "size": 1494675,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "b94a3669ab0802f0d286f2f526d214721b84480074e482a6f0342d968485d1fd"
   },
   {
     "id": "img-mxygx9nz-b9ce75dd",
@@ -1510,7 +1520,8 @@
     "size": 1390548,
     "group": "1",
     "zone": "outer",
-    "date": "2026-12-22"
+    "date": "2026-12-22",
+    "hash": "b27448bd2b7a0b25d302e78489828a5fe0e34856161b8af4452efd80236a8406"
   },
   {
     "id": "img-mxygx9nz-0e9479af",
