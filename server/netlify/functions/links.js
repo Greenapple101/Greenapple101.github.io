@@ -319,6 +319,32 @@ async function deleteLink(id) {
 
 async function batchOperation(payload) {
   const action = typeof payload.action === 'string' ? payload.action.trim() : '';
+
+  // 分类管理：重命名 / 合并 / 删除（删除时条目归入「未分类」）
+  const categoryActions = ['rename_category', 'merge_category', 'delete_category'];
+  if (categoryActions.includes(action)) {
+    const from = normalizeCategory(payload.from);
+    if (action !== 'delete_category' && typeof payload.to !== 'string') {
+      throw new ApiError(400, 'invalid_category', '请填写目标分类名称。');
+    }
+    const to = action === 'delete_category' ? '未分类' : normalizeCategory(payload.to);
+    if (from === '未分类') throw new ApiError(400, 'invalid_category', '「未分类」不能重命名、合并或删除。');
+    if (action !== 'delete_category' && from === to) {
+      throw new ApiError(400, 'invalid_category', '新分类名称不能与原分类相同。');
+    }
+    return mutateWithRetry((list) => {
+      const matched = list.filter((item) => item && item.category === from);
+      if (!matched.length) throw new ApiError(404, 'not_found', '这个分类下已经没有网址了，请刷新后再试。');
+      const links = list.map((item) => (item && item.category === from ? { ...item, category: to } : item));
+      const label = action === 'delete_category'
+        ? '删除分类「' + from + '」，' + matched.length + ' 条网址移入「未分类」'
+        : action === 'merge_category'
+          ? '合并分类「' + from + '」到「' + to + '」，共 ' + matched.length + ' 条网址'
+          : '重命名分类「' + from + '」为「' + to + '」，共 ' + matched.length + ' 条网址';
+      return { links, message: label };
+    });
+  }
+
   const ids = Array.isArray(payload.ids)
     ? payload.ids.filter((value) => typeof value === 'string' && value.trim()).map((value) => value.trim())
     : [];

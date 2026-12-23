@@ -402,8 +402,15 @@
       '<span class="category-name">全部</span><span class="category-count">' + zoneImages.length + '</span></button>';
     groups.forEach((group) => {
       const active = state.group === group;
-      html += '<button class="category-item' + (active ? ' is-active' : '') + '" type="button" data-group="' + escapeHtml(group) + '" aria-pressed="' + active + '">' +
-        '<span class="category-name">' + escapeHtml(group) + '</span><span class="category-count">' + (counts[group] || 0) + '</span></button>';
+      const editable = group !== DEFAULT_GROUP;
+      const editBtn = editable
+        ? '<button class="category-edit-btn" type="button" data-edit-group="' + escapeHtml(group) + '" aria-label="' + escapeHtml('编辑分组：' + group) + '" title="编辑分组">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>'
+        : '';
+      html += '<div class="category-row">' +
+        '<button class="category-item' + (active ? ' is-active' : '') + '" type="button" data-group="' + escapeHtml(group) + '" aria-pressed="' + active + '">' +
+        '<span class="category-name">' + escapeHtml(group) + '</span><span class="category-count">' + (counts[group] || 0) + '</span></button>' +
+        editBtn + '</div>';
     });
     ui.imageGroupTabs.innerHTML = html;
   }
@@ -885,6 +892,36 @@
       const gateBtn = event.target.closest('button[data-gate]');
       if (gateBtn) {
         requestZoneToggle();
+        return;
+      }
+      const editBtn = event.target.closest('button[data-edit-group]');
+      if (editBtn) {
+        const from = editBtn.getAttribute('data-edit-group');
+        const groups = groupsInUse();
+        if (window.CategoryEditor && from) {
+          window.CategoryEditor.open({
+            kind: 'group',
+            unit: '分组',
+            itemUnit: '图片',
+            endpoint: '/images',
+            defaultName: DEFAULT_GROUP,
+            zone: currentZone(),
+            from,
+            targets: groups,
+            onDone: (data, body) => {
+              if (data && Array.isArray(data.images)) state.images = normalizeImages(data.images);
+              if (state.group === from) {
+                state.group = body.action === 'rename_group' || body.action === 'merge_group' ? body.to : null;
+              }
+              state.selectedIds.clear();
+              state.q = '';
+              ui.imageSearchInput.value = '';
+              if (state.lightboxIndex >= 0) closeLightbox();
+              render();
+              if (window.CategoryEditor.toast) window.CategoryEditor.toast(data && data.message ? data.message : '分组已更新');
+            }
+          });
+        }
         return;
       }
       const button = event.target.closest('button[data-group]');

@@ -212,8 +212,15 @@
       '<span class="category-name">全部</span><span class="category-count">' + state.links.length + '</span></button>';
     categories.forEach((category) => {
       const active = state.category === category;
-      html += '<button class="category-item' + (active ? ' is-active' : '') + '" type="button" data-category="' + escapeHtml(category) + '" aria-pressed="' + active + '">' +
-        '<span class="category-name">' + escapeHtml(category) + '</span><span class="category-count">' + (counts[category] || 0) + '</span></button>';
+      const editable = category !== DEFAULT_CATEGORY;
+      const editBtn = editable
+        ? '<button class="category-edit-btn" type="button" data-edit-category="' + escapeHtml(category) + '" aria-label="' + escapeHtml('编辑分类：' + category) + '" title="编辑分类">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>'
+        : '';
+      html += '<div class="category-row">' +
+        '<button class="category-item' + (active ? ' is-active' : '') + '" type="button" data-category="' + escapeHtml(category) + '" aria-pressed="' + active + '">' +
+        '<span class="category-name">' + escapeHtml(category) + '</span><span class="category-count">' + (counts[category] || 0) + '</span></button>' +
+        editBtn + '</div>';
     });
     ui.categoryTabs.innerHTML = html;
   }
@@ -559,6 +566,33 @@
     });
 
     ui.categoryTabs.addEventListener('click', (event) => {
+      const editBtn = event.target.closest('button[data-edit-category]');
+      if (editBtn) {
+        const from = editBtn.getAttribute('data-edit-category');
+        const categories = categoriesInUse();
+        if (window.CategoryEditor && from) {
+          window.CategoryEditor.open({
+            kind: 'category',
+            unit: '分类',
+            itemUnit: '网址',
+            endpoint: '/links',
+            defaultName: DEFAULT_CATEGORY,
+            from,
+            targets: categories,
+            onDone: (data, body) => {
+              if (data && Array.isArray(data.links)) state.links = normalizeLinks(data.links);
+              if (state.category === from) {
+                state.category = body.action === 'rename_category' || body.action === 'merge_category' ? body.to : null;
+              }
+              state.q = '';
+              ui.searchInput.value = '';
+              render();
+              if (window.CategoryEditor.toast) window.CategoryEditor.toast(data && data.message ? data.message : '分类已更新');
+            }
+          });
+        }
+        return;
+      }
       const button = event.target.closest('button[data-category]');
       if (!button) return;
       state.category = button.getAttribute('data-category') || null;

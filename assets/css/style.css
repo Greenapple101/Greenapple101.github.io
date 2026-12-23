@@ -407,6 +407,107 @@ main {
   color: var(--accent-strong);
 }
 
+/* 分类 / 分组行 + 编辑按钮 */
+.category-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.category-row .category-item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.category-edit-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-3);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.category-row:hover .category-edit-btn,
+.category-edit-btn:focus-visible {
+  opacity: 1;
+}
+
+.category-edit-btn:hover {
+  border-color: var(--line-strong);
+  background: var(--hover);
+  color: var(--accent-strong);
+}
+
+.category-edit-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.category-edit-origin {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.category-edit-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.category-edit-mode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.category-edit-mode:has(input:checked) {
+  border-color: rgba(196, 98, 46, 0.5);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.category-edit-mode:has(input:disabled) {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.category-edit-mode input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.category-edit-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
 /* ---------- content head ---------- */
 
 .content {
@@ -1471,6 +1572,14 @@ body.lightbox-open {
     padding-bottom: 2px;
     overflow-x: auto;
     scrollbar-width: none;
+  }
+
+  .category-row {
+    flex: 0 0 auto;
+  }
+
+  .category-edit-btn {
+    opacity: 0.8;
   }
 
   .category-list::-webkit-scrollbar {

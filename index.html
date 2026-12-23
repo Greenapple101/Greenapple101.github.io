@@ -308,8 +308,41 @@
     </div>
   </div>
 
+  <!-- ================= Category / group edit dialog ================= -->
+  <dialog class="dialog dialog-small" id="categoryEditDialog" aria-labelledby="categoryEditTitle">
+    <form class="form" id="categoryEditForm" novalidate>
+      <div class="dialog-head">
+        <h2 id="categoryEditTitle">编辑分类</h2>
+        <button class="icon-btn" id="categoryEditClose" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="category-edit-origin" id="categoryEditOrigin"></p>
+      <div class="category-edit-modes" id="categoryEditModes" role="radiogroup" aria-label="编辑方式">
+        <label class="category-edit-mode"><input type="radio" name="categoryEditMode" value="rename" checked><span>重命名</span></label>
+        <label class="category-edit-mode"><input type="radio" name="categoryEditMode" value="merge"><span>合并到</span></label>
+        <label class="category-edit-mode"><input type="radio" name="categoryEditMode" value="delete"><span>删除</span></label>
+      </div>
+      <div class="field" id="categoryEditNameField">
+        <label for="categoryEditNameInput">新名称</label>
+        <input id="categoryEditNameInput" type="text" maxlength="16" placeholder="输入新名称" autocomplete="off">
+      </div>
+      <div class="field" id="categoryEditTargetField" hidden>
+        <label for="categoryEditTargetSelect">合并到哪个分类</label>
+        <select id="categoryEditTargetSelect"></select>
+      </div>
+      <p class="category-edit-hint" id="categoryEditHint" hidden></p>
+      <p class="error" id="categoryEditError" role="alert" hidden></p>
+      <div class="dialog-foot">
+        <button class="btn btn-plain" id="categoryEditCancel" type="button">取消</button>
+        <button class="btn btn-dark" id="categoryEditSave" type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="assets/js/category-edit.js"></script>
   <script src="assets/js/app.js"></script>
   <script src="assets/js/images.js"></script>
 </body>

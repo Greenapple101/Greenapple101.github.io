@@ -541,6 +541,36 @@ async function moveImages(ids, group) {
   });
 }
 
+// 分组管理：重命名 / 合并 / 删除（删除时归入「默认」）。仅作用于指定区域，保持双区隔离。
+async function groupOperation(payload) {
+  const action = typeof payload.action === 'string' ? payload.action.trim() : '';
+  const zone = normalizeZone(payload.zone);
+  const from = normalizeGroup(payload.from);
+  if (action !== 'delete_group' && typeof payload.to !== 'string') {
+    throw new ApiError(400, 'invalid_group', '请填写目标分组名称。');
+  }
+  const to = action === 'delete_group' ? '默认' : normalizeGroup(payload.to);
+  if (from === '默认') throw new ApiError(400, 'invalid_group', '「默认」分组不能重命名、合并或删除。');
+  if (action !== 'delete_group' && from === to) {
+    throw new ApiError(400, 'invalid_group', '新分组名称不能与原分组相同。');
+  }
+
+  return mutateWithRetry((list) => {
+    const matched = list.filter((item) => item && (item.zone || 'inner') === zone && item.group === from);
+    if (!matched.length) throw new ApiError(404, 'not_found', '这个分组下已经没有图片了，请刷新后再试。');
+    const images = list.map((item) =>
+      (item && (item.zone || 'inner') === zone && item.group === from ? { ...item, group: to } : item)
+    );
+    const zoneName = zone === 'inner' ? '小清新里' : '外面';
+    const label = action === 'delete_group'
+      ? '删除「' + zoneName + '」分组「' + from + '」，' + matched.length + ' 张图片移入「默认」'
+      : action === 'merge_group'
+        ? '合并「' + zoneName + '」分组「' + from + '」到「' + to + '」，共 ' + matched.length + ' 张'
+        : '重命名「' + zoneName + '」分组「' + from + '」为「' + to + '」，共 ' + matched.length + ' 张';
+    return { images, message: label };
+  });
+}
+
 /* ---------- Netlify handler ---------- */
 
 exports.handler = async (event) => {
@@ -589,6 +619,10 @@ exports.handler = async (event) => {
         }
         if (action === 'move') {
           const result = await moveImages(ids, body.group);
+          return respond(200, { images: result.images }, cors);
+        }
+        if (action === 'rename_group' || action === 'merge_group' || action === 'delete_group') {
+          const result = await groupOperation(body);
           return respond(200, { images: result.images }, cors);
         }
         throw new ApiError(400, 'invalid_action', '不支持的批量操作。');
