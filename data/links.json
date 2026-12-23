@@ -1,5 +1,15 @@
 [
   {
+    "id": "l-mxztdc13-61b1af",
+    "title": "CSDN博客",
+    "url": "https://blog.csdn.net/",
+    "description": "",
+    "category": "学习",
+    "needVpn": false,
+    "favorite": false,
+    "date": "2026-12-23"
+  },
+  {
     "id": "l-mxzkemou-4dfb08",
     "title": "Claude",
     "url": "https://claude.com/",
