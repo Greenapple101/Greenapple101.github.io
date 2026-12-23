@@ -1,5 +1,15 @@
 [
   {
+    "id": "l-mxztl129-471df0",
+    "title": "Gemini",
+    "url": "https://deepmind.google/models/gemini/",
+    "description": "",
+    "category": "Ai",
+    "needVpn": false,
+    "favorite": false,
+    "date": "2026-12-23"
+  },
+  {
     "id": "l-mxztk5v9-e4e2ae",
     "title": "Mimo",
     "url": "https://mimo.mi.com/",
