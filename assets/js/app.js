@@ -64,6 +64,9 @@
     confirmError: $('confirmError'),
     confirmCancel: $('confirmCancel'),
     confirmDelete: $('confirmDelete'),
+    nsfwToggle: $('nsfwToggle'),
+    nsfwDialog: $('nsfwDialog'),
+    nsfwDismiss: $('nsfwDismiss'),
     bulkBar: $('bulkBar'),
     bulkCount: $('bulkCount'),
     selectAll: $('selectAll'),
@@ -666,6 +669,29 @@
     });
     ui.confirmDialog.addEventListener('click', (event) => {
       if (event.target === ui.confirmDialog && !state.busy && ui.confirmDialog.open) closeDialog(ui.confirmDialog);
+    });
+
+    // 18+ 彩蛋小开关：仅弹窗，不改任何页面状态或 URL；关闭后开关归位
+    function resetNsfwSwitch() {
+      ui.nsfwToggle.classList.remove('is-on');
+      ui.nsfwToggle.setAttribute('aria-checked', 'false');
+    }
+    ui.nsfwToggle.addEventListener('click', () => {
+      if (ui.nsfwDialog.open) return;
+      ui.nsfwToggle.classList.add('is-on');
+      ui.nsfwToggle.setAttribute('aria-checked', 'true');
+      openDialog(ui.nsfwDialog);
+    });
+    ui.nsfwDismiss.addEventListener('click', () => { resetNsfwSwitch(); closeDialog(ui.nsfwDialog); });
+    ui.nsfwDialog.addEventListener('close', resetNsfwSwitch);
+    ui.nsfwDialog.addEventListener('cancel', (event) => {
+      // 允许 Esc 关闭，同步归位避免 close 事件异步带来的状态延迟
+      event.preventDefault();
+      resetNsfwSwitch();
+      closeDialog(ui.nsfwDialog);
+    });
+    ui.nsfwDialog.addEventListener('click', (event) => {
+      if (event.target === ui.nsfwDialog && ui.nsfwDialog.open) closeDialog(ui.nsfwDialog);
     });
 
     ui.retryBtn.addEventListener('click', () => window.location.reload());

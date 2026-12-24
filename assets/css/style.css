@@ -1541,6 +1541,217 @@ body.lightbox-open {
   opacity: 0.6;
 }
 
+/* ---------- 18+ 彩蛋小开关 & 弹窗 ---------- */
+
+.nsfw-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #3b1218;
+  border-radius: 10px;
+  background: #12070a;
+  color: #ffd7dc;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(255, 40, 70, 0.12), 0 6px 18px rgba(40, 0, 10, 0.16);
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+}
+
+.nsfw-switch:hover {
+  border-color: #ff2d55;
+  box-shadow: 0 0 14px rgba(255, 30, 70, 0.38), 0 6px 18px rgba(40, 0, 10, 0.2);
+  transform: translateY(-1px);
+}
+
+.nsfw-switch:focus-visible {
+  outline: 2px solid #ff2d55;
+  outline-offset: 2px;
+}
+
+.nsfw-stripe,
+.nsfw-warning-stripe {
+  height: 7px;
+  background: repeating-linear-gradient(-45deg, #ffcc00 0 9px, #140a0c 9px 18px);
+  opacity: 0.9;
+}
+
+.nsfw-body {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 10px 10px 11px;
+}
+
+.nsfw-badge {
+  font-size: 20px;
+  line-height: 1;
+  filter: drop-shadow(0 0 6px rgba(255, 30, 70, 0.6));
+}
+
+.nsfw-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.nsfw-title {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #ff4769;
+  text-shadow: 0 0 8px rgba(255, 30, 70, 0.55);
+}
+
+.nsfw-sub {
+  font-size: 10.5px;
+  color: #c99ba5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nsfw-track {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border: 1px solid #6b1c2a;
+  border-radius: 999px;
+  background: #2a0d14;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.nsfw-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #b34256;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  transition: transform 0.2s, background 0.2s;
+}
+
+.nsfw-switch.is-on {
+  border-color: #ff2d55;
+  box-shadow: 0 0 22px rgba(255, 30, 70, 0.7), 0 0 4px rgba(255, 204, 0, 0.5) inset;
+  animation: nsfw-pulse 0.55s ease-in-out infinite alternate;
+}
+
+.nsfw-switch.is-on .nsfw-track {
+  border-color: #ff4769;
+  background: #ff2d55;
+  box-shadow: 0 0 12px rgba(255, 45, 85, 0.85);
+}
+
+.nsfw-switch.is-on .nsfw-thumb {
+  transform: translateX(16px);
+  background: #fff0f2;
+}
+
+@keyframes nsfw-pulse {
+  from { box-shadow: 0 0 12px rgba(255, 30, 70, 0.45); }
+  to { box-shadow: 0 0 28px rgba(255, 30, 70, 0.85), 0 0 6px rgba(255, 204, 0, 0.6) inset; }
+}
+
+.nsfw-dialog {
+  width: min(380px, calc(100vw - 32px));
+  border: 1px solid #ff2d55;
+  border-radius: 14px;
+  background: #12070a;
+  color: #ffe6ea;
+  box-shadow: 0 0 0 1px rgba(255, 204, 0, 0.35), 0 0 42px rgba(255, 30, 70, 0.55), 0 24px 60px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.nsfw-dialog::backdrop {
+  background: rgba(12, 0, 4, 0.74);
+  backdrop-filter: blur(4px);
+}
+
+.nsfw-dialog-inner {
+  padding: 22px 24px 24px;
+  text-align: center;
+}
+
+.nsfw-dialog .nsfw-warning-stripe {
+  margin: -22px -24px 20px;
+  height: 10px;
+  opacity: 1;
+}
+
+.nsfw-dialog-tag {
+  margin: 0 0 12px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ffcc00;
+  text-shadow: 0 0 10px rgba(255, 204, 0, 0.45);
+}
+
+.nsfw-dialog h2 {
+  margin: 0 0 10px;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #ff4769;
+  text-shadow: 0 0 16px rgba(255, 30, 70, 0.7);
+  animation: nsfw-glow 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes nsfw-glow {
+  from { text-shadow: 0 0 8px rgba(255, 30, 70, 0.45); }
+  to { text-shadow: 0 0 22px rgba(255, 30, 70, 0.95), 0 0 4px rgba(255, 204, 0, 0.5); }
+}
+
+.nsfw-dialog-sub {
+  margin: 0 0 22px;
+  font-size: 12px;
+  color: #d69aa6;
+}
+
+.nsfw-dialog-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  padding: 11px 16px;
+  border: 1px solid #ff4769;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #ff2d55, #c81038);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 0 18px rgba(255, 30, 70, 0.45);
+  transition: transform 0.15s, box-shadow 0.2s;
+}
+
+.nsfw-dialog-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 26px rgba(255, 30, 70, 0.75);
+}
+
+.nsfw-dialog-btn:focus-visible {
+  outline: 2px solid #ffcc00;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nsfw-switch.is-on,
+  .nsfw-dialog h2 {
+    animation: none;
+  }
+}
+
 /* ---------- responsive ---------- */
 
 @media (max-width: 1040px) {

@@ -11,7 +11,7 @@
   <meta property="og:description" content="一些常用的网址和图片，随手存在这里，也分享给你。">
   <meta property="og:locale" content="zh_CN">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261224">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261224b">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -46,6 +46,17 @@
           <span class="sidebar-eyebrow">CATEGORIES</span>
         </div>
         <nav class="category-list" id="categoryTabs" aria-label="按分类筛选"></nav>
+        <button class="nsfw-switch" id="nsfwToggle" type="button" role="switch" aria-checked="false" aria-label="18禁彩蛋开关">
+          <span class="nsfw-stripe" aria-hidden="true"></span>
+          <span class="nsfw-body">
+            <span class="nsfw-badge" aria-hidden="true">🔞</span>
+            <span class="nsfw-copy">
+              <span class="nsfw-title">18+ RESTRICTED</span>
+              <span class="nsfw-sub">成年人专用 · 慎点</span>
+            </span>
+            <span class="nsfw-track" aria-hidden="true"><span class="nsfw-thumb"></span></span>
+          </span>
+        </button>
       </aside>
 
       <section class="content" aria-label="网址列表">
@@ -187,6 +198,17 @@
     <div class="dialog-foot">
       <button class="btn btn-plain" id="confirmCancel" type="button">取消</button>
       <button class="btn btn-danger" id="confirmDelete" type="button">删除</button>
+    </div>
+  </dialog>
+
+  <!-- ================= 18+ easter egg dialog ================= -->
+  <dialog class="dialog nsfw-dialog" id="nsfwDialog" aria-labelledby="nsfwDialogTitle">
+    <div class="nsfw-dialog-inner">
+      <div class="nsfw-warning-stripe" aria-hidden="true"></div>
+      <p class="nsfw-dialog-tag">🔞 18+ ONLY · RESTRICTED ACCESS</p>
+      <h2 id="nsfwDialogTitle">哈哈哈，你个扎啤</h2>
+      <p class="nsfw-dialog-sub">⚠ 本内容不适合未成年人及一切正经人 ⚠</p>
+      <button class="nsfw-dialog-btn" id="nsfwDismiss" type="button">我再也不和你们玩了</button>
     </div>
   </dialog>
 
@@ -343,8 +365,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="assets/js/category-edit.js?v=20261224"></script>
-  <script src="assets/js/app.js?v=20261224"></script>
-  <script src="assets/js/images.js?v=20261224"></script>
+  <script src="assets/js/category-edit.js?v=20261224b"></script>
+  <script src="assets/js/app.js?v=20261224b"></script>
+  <script src="assets/js/images.js?v=20261224b"></script>
 </body>
 </html>
