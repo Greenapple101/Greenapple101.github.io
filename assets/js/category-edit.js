@@ -99,6 +99,25 @@
 
   window.showToast = showToast;
 
+  // 类 Windows 文件资源管理器的自然排序：数字按数值、英文按字母、中文按拼音；
+  // 与资源管理器一致，数字/字母开头的名称排在汉字开头之前。
+  const nameCollator = new Intl.Collator('zh-u-co-pinyin', { numeric: true, sensitivity: 'base' });
+  function compareNames(a, b) {
+    const sa = String(a == null ? '' : a);
+    const sb = String(b == null ? '' : b);
+    const han = /[\u3400-\u9fff\uf900-\ufaff]/;
+    const ta = han.test(sa.charAt(0)) ? 1 : 0;
+    const tb = han.test(sb.charAt(0)) ? 1 : 0;
+    if (ta !== tb) return ta - tb;
+    return nameCollator.compare(sa, sb);
+  }
+  function sortNames(list, keyFn) {
+    const key = typeof keyFn === 'function' ? keyFn : (item) => item;
+    return list.slice().sort((a, b) => compareNames(key(a), key(b)));
+  }
+  window.compareNames = compareNames;
+  window.sortNames = sortNames;
+
   function open(options) {
     if (busy) return;
     config = options;

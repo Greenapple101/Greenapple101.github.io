@@ -21,7 +21,6 @@
     images: [],
     q: '',
     group: null,
-    groupOrder: [],
     selectedIds: new Set(),
     pendingFiles: [],
     editingId: null,
@@ -229,10 +228,9 @@
     imagesInZone().forEach((image) => {
       if (!present.includes(image.group)) present.push(image.group);
     });
-    const ordered = state.groupOrder.filter((group) => present.includes(group));
-    present.forEach((group) => { if (!ordered.includes(group)) ordered.push(group); });
-    state.groupOrder = ordered;
-    return ordered;
+    return typeof window.sortNames === 'function'
+      ? window.sortNames(present)
+      : present.slice().sort((a, b) => String(a).localeCompare(String(b), 'zh-Hans-CN', { numeric: true }));
   }
 
   function allGroups() {

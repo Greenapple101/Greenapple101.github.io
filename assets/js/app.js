@@ -27,7 +27,6 @@
     links: [],
     q: '',
     category: null,
-    categoryOrder: [],
     editingId: null,
     busy: false,
     pendingDelete: null,
@@ -187,22 +186,21 @@
     state.links.forEach((link) => {
       if (!present.includes(link.category)) present.push(link.category);
     });
-    // Keep tabs stable: existing categories keep their order, new ones are appended at the end.
-    const ordered = state.categoryOrder.filter((category) => present.includes(category));
-    present.forEach((category) => {
-      if (!ordered.includes(category)) ordered.push(category);
-    });
-    state.categoryOrder = ordered;
-    return ordered;
+    return typeof window.sortNames === 'function'
+      ? window.sortNames(present)
+      : present.slice().sort((a, b) => String(a).localeCompare(String(b), 'zh-Hans-CN', { numeric: true }));
   }
 
   function filteredLinks() {
     const q = state.q.trim().toLowerCase();
-    return state.links.filter((link) => {
+    const matched = state.links.filter((link) => {
       if (state.category && link.category !== state.category) return false;
       if (!q) return true;
       return [link.title, link.description, link.url, hostOf(link.url), link.category].join(' ').toLowerCase().includes(q);
     });
+    return typeof window.sortNames === 'function'
+      ? window.sortNames(matched, (link) => link.title)
+      : matched;
   }
 
   function renderCategoryTabs() {
