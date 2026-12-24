@@ -65,6 +65,8 @@
     confirmCancel: $('confirmCancel'),
     confirmDelete: $('confirmDelete'),
     nsfwToggle: $('nsfwToggle'),
+    nsfwGateDialog: $('nsfwGateDialog'),
+    nsfwEnter: $('nsfwEnter'),
     nsfwDialog: $('nsfwDialog'),
     nsfwDismiss: $('nsfwDismiss'),
     bulkBar: $('bulkBar'),
@@ -671,16 +673,37 @@
       if (event.target === ui.confirmDialog && !state.busy && ui.confirmDialog.open) closeDialog(ui.confirmDialog);
     });
 
-    // 18+ 彩蛋小开关：仅弹窗，不改任何页面状态或 URL；关闭后开关归位
+    // 18+ 彩蛋小开关：开关 -> 确认页 -> 扎啤弹窗，全程不跳转、不改页面状态；关闭后开关归位
     function resetNsfwSwitch() {
       ui.nsfwToggle.classList.remove('is-on');
       ui.nsfwToggle.setAttribute('aria-checked', 'false');
     }
     ui.nsfwToggle.addEventListener('click', () => {
-      if (ui.nsfwDialog.open) return;
+      if (ui.nsfwGateDialog.open || ui.nsfwDialog.open) return;
       ui.nsfwToggle.classList.add('is-on');
       ui.nsfwToggle.setAttribute('aria-checked', 'true');
+      openDialog(ui.nsfwGateDialog);
+    });
+    ui.nsfwEnter.addEventListener('click', () => {
+      closeDialog(ui.nsfwGateDialog);
       openDialog(ui.nsfwDialog);
+    });
+    ui.nsfwGateDialog.querySelectorAll('[data-ng-chip]').forEach((chip) => {
+      chip.addEventListener('click', () => toast('先点上面橙色的按钮哦'));
+    });
+    ui.nsfwGateDialog.addEventListener('close', () => {
+      if (!ui.nsfwDialog.open) resetNsfwSwitch();
+    });
+    ui.nsfwGateDialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      resetNsfwSwitch();
+      closeDialog(ui.nsfwGateDialog);
+    });
+    ui.nsfwGateDialog.addEventListener('click', (event) => {
+      if (event.target === ui.nsfwGateDialog && ui.nsfwGateDialog.open) {
+        resetNsfwSwitch();
+        closeDialog(ui.nsfwGateDialog);
+      }
     });
     ui.nsfwDismiss.addEventListener('click', () => { resetNsfwSwitch(); closeDialog(ui.nsfwDialog); });
     ui.nsfwDialog.addEventListener('close', resetNsfwSwitch);
@@ -691,7 +714,10 @@
       closeDialog(ui.nsfwDialog);
     });
     ui.nsfwDialog.addEventListener('click', (event) => {
-      if (event.target === ui.nsfwDialog && ui.nsfwDialog.open) closeDialog(ui.nsfwDialog);
+      if (event.target === ui.nsfwDialog && ui.nsfwDialog.open) {
+        resetNsfwSwitch();
+        closeDialog(ui.nsfwDialog);
+      }
     });
 
     ui.retryBtn.addEventListener('click', () => window.location.reload());
