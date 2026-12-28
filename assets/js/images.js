@@ -31,6 +31,10 @@
     activeView: 'links',
     gateOpen: false,     // 图片隐藏开关：默认关闭，刷新后重新上锁
     lightboxIndex: -1,   // index within the currently filtered list
+    lightboxLoadId: 0,   // 防止快速切换时旧图回写覆盖新图
+    preloaded: new Map(), // url -> { img, status }，供相邻预取与灯箱共用
+    hoverTimer: null,
+    hoverPrefetchId: null,
     toastTimer: null
   };
 
@@ -86,6 +90,9 @@
     imageConfirmDelete: $('imageConfirmDelete'),
     lightbox: $('lightbox'),
     lightboxImg: $('lightboxImg'),
+    lightboxLoading: $('lightboxLoading'),
+    lightboxLoadingText: $('lightboxLoadingText'),
+    lightboxRetry: $('lightboxRetry'),
     lightboxName: $('lightboxName'),
     lightboxMeta: $('lightboxMeta'),
     lightboxCounter: $('lightboxCounter'),
@@ -305,6 +312,40 @@
     return filteredImages();
   }
 
+  // 后台预加载原图（保持完整清晰度），供灯箱与相邻切换复用浏览器缓存
+  const PRELOAD_LIMIT = 40;
+  function preloadImage(url) {
+    if (!url) return null;
+    let entry = state.preloaded.get(url);
+    if (!entry) {
+      const img = new Image();
+      img.decoding = 'async';
+      entry = { img, status: 'loading' };
+      img.onload = () => { entry.status = 'loaded'; };
+      img.onerror = () => {
+        entry.status = 'error';
+        state.preloaded.delete(url);
+      };
+      img.src = url;
+      state.preloaded.set(url, entry);
+      if (state.preloaded.size > PRELOAD_LIMIT) {
+        const oldest = state.preloaded.keys().next().value;
+        if (oldest !== url) state.preloaded.delete(oldest);
+      }
+    }
+    return entry;
+  }
+
+  function prefetchNeighbors() {
+    const list = lightboxList();
+    if (list.length < 2) return;
+    const index = state.lightboxIndex;
+    [index - 1, index + 1].forEach((offset) => {
+      const target = list[(offset + list.length) % list.length];
+      if (target) preloadImage(target.url);
+    });
+  }
+
   function renderLightbox() {
     const list = lightboxList();
     if (state.lightboxIndex < 0 || state.lightboxIndex >= list.length) {
@@ -312,7 +353,7 @@
       return;
     }
     const image = list[state.lightboxIndex];
-    ui.lightboxImg.src = image.url;
+    const loadId = ++state.lightboxLoadId;
     ui.lightboxImg.alt = image.name;
     ui.lightboxName.textContent = image.name;
     ui.lightboxMeta.textContent = image.group + ' · ' + formatSize(image.size);
@@ -321,6 +362,31 @@
     ui.lightboxPrev.hidden = !multiple;
     ui.lightboxNext.hidden = !multiple;
     ui.lightboxOpenNew.href = image.url;
+
+    const entry = preloadImage(image.url);
+    const show = () => {
+      if (loadId !== state.lightboxLoadId) return;
+      ui.lightboxImg.src = image.url;
+      ui.lightboxImg.classList.remove('is-loading');
+      ui.lightboxLoading.hidden = true;
+      ui.lightboxRetry.hidden = true;
+      prefetchNeighbors();
+    };
+    if (entry.status === 'loaded') {
+      show();
+      return;
+    }
+    // 保留上一张（半透明）避免切换白屏，原图就绪后无缝替换
+    ui.lightboxImg.classList.add('is-loading');
+    ui.lightboxLoading.hidden = false;
+    ui.lightboxLoadingText.textContent = '正在加载原图…';
+    ui.lightboxRetry.hidden = true;
+    entry.img.addEventListener('load', show, { once: true });
+    entry.img.addEventListener('error', () => {
+      if (loadId !== state.lightboxLoadId) return;
+      ui.lightboxLoadingText.textContent = '原图加载失败';
+      ui.lightboxRetry.hidden = false;
+    }, { once: true });
   }
 
   function openLightbox(id) {
@@ -328,16 +394,20 @@
     const index = list.findIndex((image) => image.id === id);
     if (index === -1) return;
     state.lightboxIndex = index;
-    renderLightbox();
     ui.lightbox.hidden = false;
     document.body.classList.add('lightbox-open');
+    renderLightbox();
     if (typeof ui.lightbox.focus === 'function') ui.lightbox.focus();
   }
 
   function closeLightbox() {
     state.lightboxIndex = -1;
+    state.lightboxLoadId += 1;
     ui.lightbox.hidden = true;
     ui.lightboxImg.removeAttribute('src');
+    ui.lightboxImg.classList.remove('is-loading');
+    ui.lightboxLoading.hidden = true;
+    ui.lightboxRetry.hidden = true;
     document.body.classList.remove('lightbox-open');
   }
 
@@ -365,7 +435,7 @@
     const original = btn ? btn.textContent : '';
     if (btn) { btn.disabled = true; btn.textContent = '下载中…'; }
     try {
-      const response = await fetch(image.url, { mode: 'cors' });
+      const response = await fetch(image.url, { mode: 'cors', cache: 'force-cache' });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
@@ -429,7 +499,7 @@
       '<label class="image-check"><input type="checkbox" class="select-box" data-select="' + id + '" aria-label="' + escapeHtml('选择：' + image.name) + '"' + (selected ? ' checked' : '') + '></label>',
       '<a class="image-thumb" href="' + url + '" data-view="' + id + '" aria-label="' + escapeHtml('查看大图：' + image.name) + '">',
       isImage
-        ? '<img src="' + url + '" alt="' + name + '" loading="lazy" decoding="async">'
+        ? '<img src="' + url + '" alt="' + name + '" loading="lazy" decoding="async" fetchpriority="low">'
         : '<span class="image-file">' + name + '</span>',
       '</a>',
       '<div class="image-meta">',
@@ -1043,6 +1113,24 @@
         if (image) askDelete([image.id], image.name);
       }
     });
+    // 悬停卡片时后台预取原图，点开灯箱即可命中缓存
+    ui.imageGrid.addEventListener('pointerover', (event) => {
+      const thumb = event.target.closest('a.image-thumb[data-view]');
+      if (!thumb) return;
+      const id = thumb.getAttribute('data-view');
+      if (state.hoverPrefetchId === id) return;
+      state.hoverPrefetchId = id;
+      window.clearTimeout(state.hoverTimer);
+      state.hoverTimer = window.setTimeout(() => {
+        const image = state.images.find((entry) => entry.id === id);
+        if (image) preloadImage(image.url);
+      }, 120);
+    });
+    ui.imageGrid.addEventListener('pointerleave', () => {
+      window.clearTimeout(state.hoverTimer);
+      state.hoverPrefetchId = null;
+    });
+
     ui.imageGrid.addEventListener('change', (event) => {
       const box = event.target.closest('input[data-select]');
       if (!box) return;
@@ -1120,6 +1208,13 @@
     ui.lightboxPrev.addEventListener('click', () => stepLightbox(-1));
     ui.lightboxNext.addEventListener('click', () => stepLightbox(1));
     ui.lightboxDownload.addEventListener('click', downloadCurrentImage);
+    ui.lightboxRetry.addEventListener('click', () => {
+      const list = lightboxList();
+      const image = list[state.lightboxIndex];
+      if (!image) return;
+      state.preloaded.delete(image.url);
+      renderLightbox();
+    });
     // Clicking the backdrop (but not the image/controls) closes the lightbox.
     ui.lightbox.addEventListener('click', (event) => {
       if (event.target === ui.lightbox || event.target.classList.contains('lightbox-stage')) closeLightbox();

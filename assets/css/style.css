@@ -1402,6 +1402,7 @@ body.lightbox-open {
 }
 
 .lightbox-stage {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1417,6 +1418,63 @@ body.lightbox-open {
   border-radius: 6px;
   box-shadow: 0 24px 70px -20px rgba(0, 0, 0, 0.8);
   cursor: default;
+  transition: opacity 0.18s ease;
+}
+
+.lightbox-img.is-loading {
+  opacity: 0.32;
+}
+
+.lightbox-loading {
+  position: fixed;
+  inset: 56px 64px 84px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #f4efe7;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.lightbox-loading[hidden],
+.lightbox-retry[hidden] {
+  display: none;
+}
+
+.lightbox-spinner {
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: lightbox-spin 0.75s linear infinite;
+}
+
+@keyframes lightbox-spin {
+  to { transform: rotate(360deg); }
+}
+
+.lightbox-retry {
+  pointer-events: auto;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lightbox-retry:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lightbox-img { transition: none; }
+  .lightbox-spinner { animation: none; }
 }
 
 .lightbox-close,

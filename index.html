@@ -11,7 +11,7 @@
   <meta property="og:description" content="一些常用的网址和图片，随手存在这里，也分享给你。">
   <meta property="og:locale" content="zh_CN">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="assets/css/style.css?v=fa259a7f">
+  <link rel="stylesheet" href="assets/css/style.css?v=eea182ae">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -354,7 +354,12 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
     </button>
     <div class="lightbox-stage">
-      <img class="lightbox-img" id="lightboxImg" alt="">
+      <img class="lightbox-img" id="lightboxImg" alt="" decoding="async" fetchpriority="high">
+      <div class="lightbox-loading" id="lightboxLoading" hidden>
+        <span class="lightbox-spinner" aria-hidden="true"></span>
+        <span id="lightboxLoadingText">正在加载原图…</span>
+        <button class="lightbox-retry" id="lightboxRetry" type="button" hidden>重试</button>
+      </div>
     </div>
     <button class="lightbox-nav lightbox-next" id="lightboxNext" type="button" aria-label="下一张">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
@@ -402,8 +407,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="assets/js/category-edit.js?v=fa259a7f"></script>
-  <script src="assets/js/app.js?v=fa259a7f"></script>
-  <script src="assets/js/images.js?v=fa259a7f"></script>
+  <script src="assets/js/category-edit.js?v=eea182ae"></script>
+  <script src="assets/js/app.js?v=eea182ae"></script>
+  <script src="assets/js/images.js?v=eea182ae"></script>
 </body>
 </html>
