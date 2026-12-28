@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// 按 index.html 引用的本地 CSS/JS 内容生成统一版本号，写回 ?v=<hash>。
+// 按 index.html 引用的本地 CSS/JS/图片内容生成统一版本号，写回 ?v=<hash>。
 // 用法：
 //   node scripts/version.js          更新 index.html 中的版本号
 //   node scripts/version.js --check   只校验，不一致时退出码 1（适合发布前检查）
@@ -15,8 +15,8 @@ const indexFile = path.join(root, 'index.html');
 const html = fs.readFileSync(indexFile, 'utf8');
 const checkOnly = process.argv.includes('--check');
 
-// 找出 index.html 中所有本地 CSS/JS 引用
-const assetPattern = /(?:href|src)="((?:assets\/[^"?]+\.(?:css|js)))(?:\?v=([^"]*))?"/g;
+// 找出 index.html 中所有本地 CSS/JS/图片引用
+const assetPattern = /(?:href|src)="((?:assets\/[^"?]+\.(?:css|js|png|jpe?g|gif|webp|svg)))(?:\?v=([^"]*))?"/g;
 const assets = [];
 let match;
 while ((match = assetPattern.exec(html)) !== null) {
@@ -53,7 +53,7 @@ if (checkOnly) {
   process.exit(0);
 }
 
-const next = html.replace(/(href|src)="(assets\/[^"?]+\.(?:css|js))(?:\?v=[^"]*)?"/g,
+const next = html.replace(/(href|src)="(assets\/[^"?]+\.(?:css|js|png|jpe?g|gif|webp|svg))(?:\?v=[^"]*)?"/g,
   (_, attr, rel) => assets.includes(rel) ? `${attr}="${rel}?v=${version}"` : `${attr}="${rel}"`);
 
 if (next === html) {
