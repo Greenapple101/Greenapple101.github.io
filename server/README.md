@@ -20,6 +20,7 @@
 | POST | `/api/images/confirm` | 上传完成后批量写元数据：`{ "items": [{ "id", "key", "name", "type", "size", "group", "zone", "hash" }] }`，一次提交；后端按 hash（无 hash 时按文件名+大小）与已上传及本批次去重，超出上限的也跳过；返回 `{ images, message, skippedKeys }` |
 | POST | `/api/images/cleanup` | 按元数据清理孤儿 R2 对象：`{ "items": [{ "id", "key" }] }`，只删元数据中不存在对应 id 的 key，返回 `{ cleaned }` |
 | POST | `/api/images/backfill-hash` | 为历史无 `hash` 图片分批补算 SHA-256：`{ "batchSize": 20 }`（每批最多 20 张），返回 `{ updated, remaining, failed }` |
+| POST | `/api/images/audit` | R2 对象 ↔ 元数据对账：`{ "clean": false, "limit": 30 }`；返回 `r2Count`、`metadataCount`、`orphanCount`、`orphans`、`missingCount`、`missing`、`cleaned`、`failed`；`clean: true` 时每批最多删 `limit` 个孤儿（上限 100） |
 | PUT | `/api/images` | 编辑：`{ "id", "name": "可选", "group": "可选", "zone": "可选" }` |
 | POST | `/api/images/batch` | 批量：`{ "action": "delete"\|"move", "ids": ["..."], "group": "move 时必填" }`；分组管理：`{ "action": "rename_group"\|"merge_group", "from", "to", "zone" }` 或 `{ "action": "delete_group", "from", "zone" }`（图片归入「默认」），`zone` 必填以保证双区隔离；重命名撞到已有名称会返回 409 提示改用合并；响应均带 `message` |
 | DELETE | `/api/images?id=...` | 删除单张（先提交元数据，成功后再删 R2 对象） |

@@ -8,6 +8,7 @@
  * POST   /api/images/confirm        上传完成后批量写入元数据并去重 { items }（一次 commit）
  * POST   /api/images/cleanup        按元数据清理未入库的孤儿 R2 对象 { items:[{id,key}] }
  * POST   /api/images/backfill-hash  为历史图片分批补算 SHA-256 指纹 { batchSize }
+ * POST   /api/images/audit          R2 对象与元数据对账，可分批清理孤儿 { clean?, limit? }
  * PUT    /api/images                编辑 { id, name?, group?, zone? }
  * POST   /api/images/batch          批量 { action: delete|move|rename_group|merge_group|delete_group, ... }
  * DELETE /api/images?id=...         删除单张（先提交元数据，再删 R2 对象）
@@ -301,6 +302,113 @@ async function r2Delete(key) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// 列出 R2 中 images/ 前缀下的对象 key（S3 ListObjectsV2，SigV4 签名）
+async function r2ListObjects(maxPages = 5) {
+  assertR2Configured();
+  const host = new URL(R2_ENDPOINT).host;
+  const path = '/' + R2_BUCKET + '/';
+  const payloadHash = sha256Hex('');
+  const allKeys = [];
+  let continuation = '';
+  let truncated = false;
+
+  for (let page = 0; page < maxPages; page += 1) {
+    const query = {
+      'list-type': '2',
+      'max-keys': '1000',
+      prefix: 'images/'
+    };
+    if (continuation) query['continuation-token'] = continuation;
+    const canonicalQuery = Object.keys(query).sort()
+      .map((k) => encodeRfc3986(k) + '=' + encodeRfc3986(query[k])).join('&');
+    const { amzDate, dateStamp } = amzNow();
+    const scope = dateStamp + '/' + R2_REGION + '/s3/aws4_request';
+    const canonicalHeaders = 'host:' + host + '\n' +
+      'x-amz-content-sha256:' + payloadHash + '\n' +
+      'x-amz-date:' + amzDate + '\n';
+    const signedHeaders = 'host;x-amz-content-sha256;x-amz-date';
+    const canonicalRequest = ['GET', path, canonicalQuery, canonicalHeaders, signedHeaders, payloadHash].join('\n');
+    const stringToSign = ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join('\n');
+    const signature = crypto.createHmac('sha256', signingKey(R2_SECRET, dateStamp)).update(stringToSign).digest('hex');
+    const authorization = 'AWS4-HMAC-SHA256 Credential=' + R2_ACCOUNT + '/' + scope +
+      ', SignedHeaders=' + signedHeaders + ', Signature=' + signature;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let response;
+    try {
+      response = await fetch('https://' + host + path + '?' + canonicalQuery, {
+        method: 'GET',
+        headers: {
+          Host: host,
+          'X-Amz-Content-Sha256': payloadHash,
+          'X-Amz-Date': amzDate,
+          Authorization: authorization
+        },
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error('R2 list status ' + response.status);
+      const xml = await response.text();
+      const keys = Array.from(xml.matchAll(/<Key>([\s\S]*?)<\/Key>/g))
+        .map((m) => m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'"));
+      allKeys.push(...keys);
+      truncated = /<IsTruncated>true<\/IsTruncated>/.test(xml);
+      const match = xml.match(/<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/);
+      continuation = match ? match[1] : '';
+      if (!truncated || !continuation) break;
+    } catch (error) {
+      if (error && error.name === 'AbortError') {
+        throw new ApiError(502, 'r2_timeout', '列出图片存储对象时超时，请重试。');
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return { keys: allKeys, truncated: truncated && !!continuation };
+}
+
+// 对账：R2 对象 ↔ data/images.json 元数据；可按需分批清理孤儿对象
+async function auditR2(payload) {
+  const clean = payload && payload.clean === true;
+  const limit = Math.min(Math.max(Number(payload && payload.limit) || 30, 1), 100);
+  const { list } = await readImages();
+  const savedKeys = new Set(list.filter((item) => item && item.key).map((item) => String(item.key)));
+  const { keys, truncated } = await r2ListObjects();
+  const r2Keys = new Set(keys);
+  const orphans = keys.filter((key) => key.startsWith('images/') && !savedKeys.has(key));
+  const missing = truncated ? [] : Array.from(savedKeys).filter((key) => !r2Keys.has(key));
+
+  let cleaned = 0;
+  let failed = 0;
+  const cleanedKeys = [];
+  if (clean && orphans.length) {
+    const batch = orphans.slice(0, limit);
+    await Promise.all(batch.map(async (key) => {
+      try {
+        await r2Delete(key);
+        cleaned += 1;
+        cleanedKeys.push(key);
+      } catch (error) {
+        failed += 1;
+        console.error('[images-api] audit cleanup failed for', key, error && error.message ? error.message : 'unknown');
+      }
+    }));
+  }
+  return {
+    r2Count: keys.length,
+    metadataCount: savedKeys.size,
+    orphanCount: orphans.length,
+    orphans: orphans.slice(0, 50),
+    missingCount: missing.length,
+    missing: missing.slice(0, 50),
+    truncated,
+    cleaned,
+    failed,
+    cleanedKeys
+  };
 }
 
 /* ---------- GitHub contents API (metadata) ---------- */
@@ -712,6 +820,10 @@ exports.handler = async (event) => {
       }
       if (isPath(event, 'backfill-hash')) {
         const result = await backfillHashes(body && body.batchSize);
+        return respond(200, result, cors);
+      }
+      if (isPath(event, 'audit')) {
+        const result = await auditR2(body || {});
         return respond(200, result, cors);
       }
       if (isPath(event, 'batch')) {

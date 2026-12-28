@@ -72,7 +72,7 @@
         ▼
 Netlify Functions（server/ 目录）
   GET/POST/PUT/DELETE /api/links   +  /api/links/batch
-  GET/POST/PUT/DELETE /api/images  +  /api/images/sign, /confirm, /cleanup, /backfill-hash, /batch
+  GET/POST/PUT/DELETE /api/images  +  /api/images/sign, /confirm, /cleanup, /backfill-hash, /audit, /batch
         │  服务端持有 GITHUB_TOKEN 与 R2 凭证（Netlify 环境变量，不公开）
         ├──────────────────────────────► GitHub 仓库 data/links.json / data/images.json
         │                                 （元数据，每次增删改一次提交）
@@ -84,6 +84,8 @@ Netlify Functions（server/ 目录）
 - 写入统一走 Netlify Functions，保证令牌不离开服务器；并发修改冲突时服务端会自动重读重试（最多 3 次）。
 - 图片上传两步走：先向后端申请预签名链接，浏览器直传 R2 原图（不经 Netlify、不压缩），全部成功后再由后端把元数据写回 GitHub（一次提交）。R2 用 S3 兼容接口 + AWS SigV4 签名，凭证只留在服务端。确认接口会返回 `skippedKeys`，前端无论成功、去重跳过还是失败都会调用 `/api/images/cleanup` 让后端按元数据清理未入库的孤儿 R2 对象；删除图片则先提交元数据、成功后再删 R2，避免并发冲突产生死链。
 - 历史图片补指纹：`POST /api/images/backfill-hash` 每次最多补算 20 张无 `hash` 旧图的 SHA-256，循环调用即可完成迁移。
+- 孤儿对象巡检：`POST /api/images/audit` 列出 R2 对象并与 `data/images.json` 对账，返回孤儿（R2 有、元数据无）和缺失（元数据有、R2 无）；传 `{ "clean": true, "limit": 30 }` 可分批清理孤儿。
+- 静态资源缓存：GitHub Pages 的 CSS/JS 缓存最长 10 分钟，改完前端资源后运行 `node scripts/version.js` 按内容 hash 自动更新 `index.html` 里的 `?v=`；`node scripts/version.js --check` 可在发布前校验是否忘记更新。
 - 网络可达性：`*.netlify.app` 在本网络下 DNS 正常、直连很快；此前试过的 `*.vercel.app` 在当前网络被 DNS 污染，已弃用。
 
 ---
