@@ -403,10 +403,11 @@
     "id": "l-mxss0w0o-5102f3",
     "title": "cobalt",
     "url": "https://cobalt.tools/",
-    "description": "可下载x上的gif",
+    "description": "可下载x、youtube之类的视频和gif",
     "category": "工具",
     "date": "2026-12-18",
-    "needVpn": false
+    "needVpn": false,
+    "favorite": false
   },
   {
     "id": "l-mxsrzucc-b9421a",
